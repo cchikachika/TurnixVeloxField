@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>TurnixVeloxField: an air-gapped, GPU-accelerated CSV and TSV editor in one HTML file</title>
+<meta name="description" content="Open and edit millions of CSV, TSV and Markdown rows in a single offline HTML file. GPU rendering, Web Workers, zero network access. Vibe-coded, no warranty.">
+<meta name="theme-color" content="#f8fafc">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<style>
+:root {
+  /* Palette taken from the app's light theme (web/css/styles.css) */
+  --bg-app: #f3f4f6;
+  --bg-ribbon: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-hover: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border: #d8dee6;
+  --border-subtle: #e2e8f0;
+  --text: #111827;
+  --text-2: #1e293b;
+  --muted: #475569;
+  --accent: #107c41;
+  --accent-hover: #0d6836;
+  --accent-active: #0a532b;
+  --accent-soft: #e6f4ec;
+  --accent-border: #9bd0b3;
+  --accent-text: #0b5c2f;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --canvas-dark: #181a1f;
+  --canvas-dark-2: #1d2026;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 1px rgba(15, 23, 42, .04);
+  --shadow-md: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px -8px rgba(15, 23, 42, .12);
+  --shadow-lg: 0 1px 2px rgba(15, 23, 42, .06), 0 24px 60px -20px rgba(15, 23, 42, .28), 0 10px 24px -12px rgba(15, 23, 42, .14);
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', Arial, 'PingFang HK', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo UI', 'Noto Sans CJK HK', 'Noto Sans CJK TC', 'Noto Sans CJK JP', sans-serif;
+  --mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, 'Cascadia Mono', Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; overflow-x: clip; background: var(--bg-surface); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+code { font-family: var(--mono); font-size: .86em; color: var(--text-2); background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 4px; padding: .05em .4em; }
+::selection { background: var(--accent-soft); color: var(--accent-text); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+
+/* Notice bar */
+.notice { background: var(--danger-soft); color: var(--danger); font-size: 13.5px; border-bottom: 1px solid #fecaca; }
+.notice .wrap { display: flex; gap: 10px; align-items: center; justify-content: center; min-height: 40px; padding-block: 8px; text-align: center; flex-wrap: wrap; }
+.notice span { color: #7f1d1d; }
+.notice a { color: var(--danger); font-weight: 600; text-underline-offset: 3px; }
+
+/* Nav */
+.nav { position: sticky; top: 0; z-index: 50; background: rgba(248, 250, 252, .85); backdrop-filter: saturate(1.6) blur(12px); -webkit-backdrop-filter: saturate(1.6) blur(12px); border-bottom: 1px solid var(--border-subtle); transition: box-shadow .3s var(--ease); }
+.nav.scrolled { box-shadow: var(--shadow-sm); }
+.nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; letter-spacing: -.01em; font-size: 16px; color: var(--text); }
+.brand img { width: 30px; height: 26px; }
+.nav-links { display: flex; gap: 2px; margin-left: 4px; }
+.nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; padding: 6px 12px; border-radius: var(--radius-sm); transition: color .15s, background .15s; }
+.nav-links a:hover { color: var(--text); background: var(--bg-hover); }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.seg { display: inline-flex; padding: 2px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.seg button { appearance: none; border: 0; background: transparent; color: var(--muted); font: 500 12.5px/1 var(--sans); padding: 7px 11px; border-radius: 4px; cursor: pointer; transition: color .15s, background .15s; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--bg-surface); color: var(--accent-text); box-shadow: var(--shadow-sm); font-weight: 600; }
+.gh { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); text-decoration: none; font-size: 14px; font-weight: 500; padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-surface); transition: border-color .15s, background .15s; }
+.gh:hover { border-color: var(--border-strong); background: var(--bg-ribbon); }
+.gh svg { width: 16px; height: 16px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 22px; border-radius: var(--radius-sm); font-weight: 600; font-size: 15px; text-decoration: none; transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .15s, border-color .15s; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn-primary { background: var(--accent); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 6px 16px -6px rgba(16, 124, 65, .55); }
+.btn-primary:hover { background: var(--accent-hover); box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 10px 22px -8px rgba(16, 124, 65, .6); }
+.btn-primary:active { background: var(--accent-active); }
+.btn-ghost { background: var(--bg-surface); color: var(--text); border: 1px solid var(--border-strong); box-shadow: var(--shadow-sm); }
+.btn-ghost:hover { background: var(--bg-ribbon); }
+.btn .sub { font-weight: 500; opacity: .8; font-size: 13px; }
+.btn svg { width: 18px; height: 18px; }
+
+/* Hero */
+.hero { position: relative; overflow: hidden; padding: 84px 0 88px; background: linear-gradient(180deg, var(--bg-ribbon) 0%, var(--bg-surface) 100%); border-bottom: 1px solid var(--border-subtle); }
+.hero::before { content: ""; position: absolute; right: -200px; top: -200px; width: 900px; height: 900px; pointer-events: none; background: radial-gradient(closest-side, rgba(16, 124, 65, .09), transparent 72%); }
+.hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr); gap: 56px; align-items: center; padding-left: max(24px, calc((100vw - 1180px) / 2)); }
+.hero-copy { max-width: 560px; }
+.eyebrow { font: 600 13px/1.5 var(--mono); letter-spacing: .04em; color: var(--accent-text); }
+.hero h1 { margin: 18px 0 0; font-size: clamp(40px, 4.1vw, 60px); line-height: 1; letter-spacing: -.045em; font-weight: 800; color: var(--text); }
+.tagline { margin: 18px 0 0; font-size: clamp(22px, 2.3vw, 30px); line-height: 1.3; font-weight: 400; letter-spacing: -.015em; color: var(--muted); }
+html[lang="ja"] .tagline, html[lang="zh-HK"] .tagline { letter-spacing: .01em; }
+.hero .lead { margin: 24px 0 0; font-size: 17.5px; line-height: 1.7; color: var(--text-2); }
+.hero .cta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 32px; }
+.text-link { margin-left: 8px; font-weight: 600; font-size: 15px; color: var(--accent-text); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; transition: color .15s, text-underline-offset .2s var(--ease); }
+.text-link:hover { color: var(--accent); text-underline-offset: 7px; }
+.footnote { margin: 22px 0 0; font-size: 14px; line-height: 1.65; color: var(--muted); max-width: 480px; }
+.footnote.browsers { margin-top: 6px; }
+.hero-visual { position: relative; }
+.window { position: relative; border-radius: 10px 0 0 10px; background: var(--bg-surface); border: 1px solid var(--border-strong); border-right: 0; box-shadow: var(--shadow-lg); overflow: hidden; }
+.window-bar { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-app); }
+.window-bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--border-strong); }
+.window-bar .title { flex: 1; text-align: center; font: 500 12px var(--mono); color: var(--muted); margin-right: 42px; }
+.window picture, .shot picture { display: block; }
+.window img { display: block; width: 100%; height: auto; }
+
+/* Stats */
+.stats-band { background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+.stat { padding: 30px 28px; }
+.stat + .stat { border-left: 1px solid var(--border-subtle); }
+.stat b { display: block; font: 700 clamp(28px, 3.4vw, 40px)/1 var(--mono); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--accent); }
+.stat b small { font-size: .48em; letter-spacing: 0; color: var(--muted); margin-left: 4px; font-weight: 500; }
+.stat > span { display: block; margin-top: 10px; color: var(--muted); font-size: 14px; }
+
+/* Sections */
+section { padding: 112px 0 0; scroll-margin-top: 72px; }
+section.alt { background: var(--bg-app); padding-bottom: 112px; margin-top: 112px; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+section.alt + section { padding-top: 112px; }
+.kicker { font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-text); }
+.h2 { margin: 14px 0 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; letter-spacing: -.032em; font-weight: 750; max-width: 20ch; color: var(--text); }
+html[lang="ja"] .h2, html[lang="zh-HK"] .h2 { letter-spacing: -.01em; line-height: 1.25; max-width: 30em; }
+.sec-lead { margin: 16px 0 0; max-width: 620px; color: var(--muted); font-size: 17.5px; }
+
+/* Feature rows */
+.rows { margin-top: 68px; display: grid; gap: 104px; }
+.row { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; align-items: center; }
+.row:nth-child(even) { grid-template-columns: 7fr 5fr; }
+.row:nth-child(even) .copy { order: 2; }
+.row h3 { margin: 12px 0 0; font-size: clamp(24px, 2.5vw, 30px); line-height: 1.18; letter-spacing: -.025em; font-weight: 700; }
+html[lang="ja"] .row h3, html[lang="zh-HK"] .row h3 { letter-spacing: -.005em; line-height: 1.32; }
+.row p { margin: 14px 0 0; color: var(--muted); font-size: 16.5px; }
+.ticks { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 10px; }
+.ticks li { position: relative; padding-left: 30px; color: var(--text-2); font-size: 15px; }
+.ticks li::before { content: ""; position: absolute; left: 0; top: .2em; width: 18px; height: 18px; border-radius: 50%; background: var(--accent-soft); }
+.ticks li::after { content: ""; position: absolute; left: 5.5px; top: calc(.2em + 5px); width: 7px; height: 4px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+.shot { position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border-strong); background: var(--bg-surface); box-shadow: var(--shadow-lg); }
+.shot img { display: block; width: 100%; height: auto; transition: transform 1.2s var(--ease); }
+.shot:hover img { transform: scale(1.012); }
+
+/* Capability columns */
+
+/* Security spec */
+.spec-wrap { margin-top: 52px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.spec { margin: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-surface); box-shadow: var(--shadow-md); }
+.spec-row { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; padding: 15px 22px; border-top: 1px solid var(--border-subtle); font-size: 14.5px; align-items: center; }
+.spec-row:first-child { border-top: 0; }
+.spec-row:nth-child(even) { background: var(--bg-ribbon); }
+.spec-row dt { color: var(--text-2); }
+.spec-row dd { margin: 0; font: 600 13px var(--mono); color: var(--accent-text); display: flex; align-items: center; gap: 8px; }
+.spec-row dd::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); flex: none; }
+.terminal { border: 1px solid #313640; border-radius: var(--radius); background: var(--canvas-dark); overflow: hidden; box-shadow: var(--shadow-lg); }
+.terminal-bar { display: flex; gap: 7px; align-items: center; height: 32px; padding: 0 12px; background: var(--canvas-dark-2); border-bottom: 1px solid #262a33; }
+.terminal-bar i { width: 10px; height: 10px; border-radius: 50%; background: #3e4451; }
+.terminal pre { margin: 0; padding: 20px 22px; font: 13px/1.75 var(--mono); color: #e2e8f0; overflow-x: auto; }
+.terminal .c { color: #94a3b8; }
+.terminal .ok { color: #56d364; }
+.terminal .k { color: #9bd0b3; }
+.sec-why { margin-top: 24px; border: 1px solid var(--border); border-radius: var(--radius); padding: 24px 28px; background: var(--bg-surface); box-shadow: var(--shadow-md); }
+.sec-why-head { padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.sec-why h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); }
+.sec-why-lead { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.sec-reasons { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; counter-reset: r; }
+.sec-reasons li { counter-increment: r; font-size: 14px; line-height: 1.65; color: var(--text-2); }
+.sec-reasons li::before { content: "0" counter(r); display: block; margin-bottom: 6px; font: 700 11.5px/1 var(--mono); letter-spacing: .06em; color: var(--accent-text); }
+.sec-reasons strong { display: block; margin-bottom: 4px; font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.35; }
+
+/* Benchmarks */
+.bench { margin-top: 52px; display: grid; grid-template-columns: 1fr 2fr; gap: 24px; }
+.bench-big { display: grid; gap: 24px; }
+.bench-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 26px 28px; background: var(--bg-surface); box-shadow: var(--shadow-md); }
+.bench-card b { display: block; font: 700 40px/1 var(--mono); letter-spacing: -.03em; color: var(--text); }
+.bench-card b small { font-size: .45em; color: var(--muted); letter-spacing: 0; margin-left: 4px; font-weight: 500; }
+.bench-card span { display: block; margin-top: 10px; color: var(--muted); font-size: 14px; }
+.bars { border: 1px solid var(--border); border-radius: var(--radius); padding: 24px 28px 20px; background: var(--bg-surface); box-shadow: var(--shadow-md); }
+.bars h3 { margin: 0 0 18px; font-size: 14px; font-weight: 700; color: var(--text); }
+.bar { display: grid; grid-template-columns: 140px 1fr 110px; align-items: center; gap: 16px; padding: 9px 0; font-size: 14px; border-top: 1px solid var(--border-subtle); }
+.bar:first-of-type { border-top: 0; }
+.bar .label { color: var(--text-2); }
+.bar .track { height: 10px; border-radius: 3px; background: var(--bg-subtle); overflow: hidden; }
+.bar .fill { height: 100%; width: var(--w); border-radius: inherit; background: var(--accent); transform-origin: 0 50%; transition: transform 1.2s var(--ease); }
+.js .reveal .fill { transform: scaleX(0); }
+.js .reveal.in .fill { transform: none; }
+.bar .val { font: 500 13px var(--mono); color: var(--text); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar .val small { font-size: .92em; color: var(--muted); margin-left: 3px; font-weight: 500; }
+.bars .bar { grid-template-columns: 130px 1fr 1fr; gap: 20px; }
+.bar .cell { display: grid; grid-template-columns: 1fr 56px; align-items: center; gap: 10px; }
+.bar .fill.m1 { background: var(--accent-border); }
+.bar-head { padding: 0 0 6px; border-top: 0; }
+.bar-head .col { font: 600 12px var(--sans); color: var(--muted); text-transform: none; }
+.bench-card b .le { font-style: normal; font-size: .55em; color: var(--muted); font-weight: 500; margin-right: 4px; vertical-align: .18em; }
+.env { margin-top: 24px; border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 28px 20px; background: var(--bg-surface); box-shadow: var(--shadow-md); }
+.env-head { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.env-head h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); }
+.env-head code { font-size: 12px; }
+.env-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 32px; margin: 0; }
+.env-grid div { padding: 14px 0; border-bottom: 1px solid var(--border-subtle); }
+.env-grid dt { font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.env-grid dd { margin: 3px 0 0; font-size: 14.5px; font-weight: 500; color: var(--text); }
+.env-note { margin: 14px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.bench-card .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bench-card em { display: block; margin-top: 6px; font: 500 12px var(--sans); font-style: normal; color: var(--muted); }
+
+/* Start */
+.steps { margin-top: 52px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; counter-reset: s; }
+.step { border: 1px solid var(--border); border-radius: var(--radius); padding: 26px 28px; background: var(--bg-surface); box-shadow: var(--shadow-md); counter-increment: s; }
+.step::before { content: counter(s); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font: 700 13px var(--mono); }
+.step h3 { margin: 14px 0 0; font-size: 18px; letter-spacing: -.015em; font-weight: 700; }
+.step p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+.build { margin-top: 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: 16px 22px; color: var(--muted); font-size: 14.5px; background: var(--bg-ribbon); }
+.build code { font-size: 13.5px; padding: .3em .6em; background: var(--bg-surface); }
+
+/* Closing CTA */
+.ctx-head { margin: 88px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.ctx-shots { margin-top: 28px; display: grid; gap: 40px; }
+.ann-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ann { position: relative; width: 100%; min-width: 900px; max-width: 1120px; margin: 0 auto; }
+.ann img { position: absolute; height: auto; filter: drop-shadow(0 6px 16px rgba(15, 23, 42, .12)); }
+.ann svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ann svg path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ann svg circle { fill: #fff; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ann-l { position: absolute; transform: translateY(-11px); line-height: 1.35; }
+.ann-l b { display: block; font-size: 14.5px; font-weight: 600; color: var(--text); }
+.ann-l small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.ann-l.l { text-align: right; }
+.copy p.fine, .fine { margin: 14px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.why { padding: 96px 0 8px; text-align: center; }
+.why blockquote { margin: 0 auto; max-width: 30em; font-size: clamp(22px, 2.6vw, 32px); font-weight: 700; line-height: 1.35; letter-spacing: -.01em; color: var(--text); }
+.why figcaption { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.try { text-align: center; }
+.try-mark { width: 160px; height: auto; margin: 0 auto; transition: transform .4s var(--ease); }
+.try-mark:hover { transform: translateY(-4px) rotate(-4deg); }
+.try-lore { margin: 14px auto 0; max-width: 540px; font-size: 13.5px; line-height: 1.65; color: var(--muted); }
+.try-lore strong { color: var(--text-2); font-weight: 600; }
+.try-lore code { white-space: nowrap; }
+.try-title { margin: 28px 0 0; font-size: clamp(28px, 3.6vw, 44px); letter-spacing: -.03em; font-weight: 800; line-height: 1.15; }
+html[lang="ja"] .try-title, html[lang="zh-HK"] .try-title { letter-spacing: 0; }
+.try-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+#disclaimer { padding-top: 96px; }
+@media (max-width: 600px) { .try-cta { flex-direction: column; align-items: stretch; } .try-mark { width: 120px; } #disclaimer { padding-top: 64px; } }
+
+/* Disclaimer */
+.disclaimer { border-radius: var(--radius); padding: clamp(28px, 5vw, 52px); background: var(--danger-soft); border: 1px solid #fecaca; }
+.disclaimer .kicker { color: var(--danger); }
+.disclaimer h2 { margin: 14px 0 0; font-size: clamp(30px, 3.8vw, 44px); letter-spacing: -.032em; line-height: 1.08; font-weight: 800; color: #7f1d1d; }
+html[lang="ja"] .disclaimer h2, html[lang="zh-HK"] .disclaimer h2 { letter-spacing: -.01em; line-height: 1.22; }
+.disclaimer p { margin: 16px 0 0; max-width: 780px; color: #7f1d1d; font-size: 16px; }
+.disclaimer p.legal { font-size: 13px; color: #991b1b; opacity: .85; }
+.disclaimer strong { color: var(--danger); }
+
+/* Footer */
+footer { margin-top: 112px; border-top: 1px solid var(--border-subtle); background: var(--bg-ribbon); padding: 32px 0 44px; color: var(--muted); font-size: 13.5px; }
+footer .wrap { display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+footer .brand { font-size: 14.5px; }
+footer .brand img { width: 24px; height: 21px; }
+footer nav { display: flex; gap: 20px; }
+footer a { text-decoration: none; }
+footer .fonts { display: block; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-subtle); font-size: 12.5px; line-height: 1.6; }
+footer .fonts p { margin: 0; max-width: 900px; }
+footer .fonts strong { color: var(--text-2); margin-right: 6px; }
+footer .fonts a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+footer nav a:hover { color: var(--accent-text); }
+
+/* Reveal */
+.js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.js .reveal.in { opacity: 1; transform: none; }
+
+@media (max-width: 980px) {
+  .nav .wrap { flex-wrap: wrap; height: auto; padding-block: 8px 6px; gap: 6px 12px; }
+  .nav-links { order: 3; flex: 1 0 100%; margin-left: 0; padding-top: 6px; border-top: 1px solid var(--border-subtle); gap: 4px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links a { padding: 5px 10px; font-size: 13.5px; }
+  section { scroll-margin-top: 106px; }
+  .hero { padding: 56px 0 56px; }
+  .hero h1 { font-size: clamp(36px, 8vw, 64px); }
+  .hero-grid { grid-template-columns: 1fr; gap: 44px; padding-left: 0; width: min(1180px, 100% - 48px); margin-inline: auto; }
+  .hero-copy { max-width: 640px; }
+  .window { border-radius: 10px; border-right: 1px solid var(--border-strong); }
+  .row, .row:nth-child(even) { grid-template-columns: 1fr; gap: 32px; }
+  .row:nth-child(even) .copy { order: 0; }
+  .steps, .sec-reasons { grid-template-columns: 1fr; }
+  .spec-wrap, .bench { grid-template-columns: 1fr; }
+  .bench-big { grid-template-columns: repeat(3, 1fr); }
+  .env-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stat:nth-child(3) { border-left: 0; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--border-subtle); }
+}
+@media (max-width: 860px) {
+  .ctx-shots { gap: 24px; }
+  .ann-scroll { overflow: visible; }
+  .ann { min-width: 0; aspect-ratio: auto !important; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 16px; background: var(--bg-ribbon); box-shadow: var(--shadow-md); }
+  .ann img { position: static; grid-column: 1 / -1; width: 100% !important; max-width: 460px; margin: 0 auto 6px; border-radius: var(--radius-sm); }
+  .ann svg { display: none; }
+  .ann-l, .ann-l.l { position: static; transform: none; max-width: none !important; text-align: left; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+}
+@media (max-width: 600px) {
+  .wrap { width: calc(100% - 32px); }
+  .hero { padding: 40px 0 44px; }
+  .hero-grid { width: calc(100% - 32px); gap: 32px; }
+  .eyebrow { font-size: 12px; }
+  .hero h1 { font-size: clamp(34px, 10.5vw, 48px); }
+  .tagline { font-size: 21px; }
+  .hero .lead { font-size: 16px; margin-top: 18px; }
+  .hero .cta { flex-direction: column; align-items: stretch; margin-top: 26px; }
+  .text-link { margin: 6px 0 0; text-align: center; }
+  .footnote { font-size: 13px; }
+  .gh span { display: none; }
+  .notice { font-size: 12.5px; }
+  .notice .wrap { gap: 4px 8px; min-height: 0; }
+  .nav .wrap { height: auto; padding-block: 8px 6px; gap: 6px 8px; }
+  .nav-links { gap: 2px; }
+  .nav-links a { padding: 5px 8px; font-size: 13px; }
+  html[lang="ja"] .nav-links a { padding: 5px 6px; font-size: 12px; }
+  .nav-right { gap: 8px; }
+  .seg button { padding: 7px 9px; font-size: 12px; }
+  .gh { padding: 7px 9px; }
+  .btn { justify-content: center; height: 50px; }
+  .window-bar { height: 26px; padding: 0 10px; gap: 6px; }
+  .window-bar i { width: 8px; height: 8px; }
+  .window-bar .title { font-size: 10.5px; margin-right: 30px; }
+  .stat { padding: 22px 16px; }
+  .stat > span { font-size: 13px; margin-top: 8px; }
+  section { padding-top: 76px; }
+  section.alt { margin-top: 76px; padding-bottom: 76px; }
+  section.alt + section { padding-top: 76px; }
+  .h2 { font-size: clamp(28px, 8vw, 36px); }
+  .sec-lead { font-size: 16px; }
+  .rows { margin-top: 44px; gap: 56px; }
+  .row p { font-size: 15.5px; }
+  .rows .shot:hover img { transform: none; }
+  .spec-wrap, .bench, .steps { margin-top: 36px; }
+  .spec-row { grid-template-columns: 1fr auto; padding: 13px 16px; font-size: 14px; }
+  .terminal pre { font-size: 11.5px; padding: 16px; }
+  .sec-why { padding: 18px 16px; }
+  .sec-reasons { gap: 16px; margin-top: 14px; }
+  .bench-big { grid-template-columns: 1fr; gap: 12px; }
+  .bench-card { padding: 20px; }
+  .bench-card b { font-size: 32px; }
+  .bars { padding: 20px 16px 14px; }
+  .bars h3 { flex-direction: column; gap: 4px; }
+  .bar { grid-template-columns: 92px 1fr 72px; gap: 10px; font-size: 13px; }
+  .bars .bar { grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+  .bars .bar .label { grid-column: 1 / -1; }
+  .bars .bar-head .label { display: none; }
+  .env { padding: 18px 16px 16px; }
+  .env-head code { font-size: 10.5px; white-space: normal; word-break: break-all; }
+  .env-grid { grid-template-columns: 1fr; }
+  .env-grid div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 11px 0; }
+  .env-grid dd { margin: 0; font-size: 13.5px; text-align: right; }
+  .bar .cell { grid-template-columns: 1fr 48px; gap: 8px; }
+  .bar .val { font-size: 12px; }
+  .steps { gap: 12px; }
+  .step { padding: 22px 20px; }
+  .build { flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; }
+  .build code { max-width: 100%; overflow-x: auto; white-space: nowrap; }
+  .disclaimer h2 { font-size: clamp(28px, 8vw, 36px); }
+  .disclaimer p { font-size: 15px; }
+  footer { margin-top: 76px; }
+  footer .wrap { flex-direction: column; align-items: flex-start; gap: 14px; }
+}
+@media (max-width: 420px) {
+  .brand-name { display: none; }
+  .ann { grid-template-columns: 1fr; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .js .reveal { opacity: 1; transform: none; }
+  .js .reveal .fill { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="notice" role="note">
+  <div class="wrap">
+    <strong data-i18n="notice.title">Vibe-coded project. No warranty.</strong>
+    <span data-i18n="notice.body">Provided as is. Keep backups of any file you open.</span>
+    <a href="#disclaimer" data-i18n="notice.link">Read the disclaimer</a>
+  </div>
+</div>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" id="nav-brand"><img src="assets/mark.svg" alt="" width="30" height="26"><span class="brand-name">TurnixVeloxField</span></a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features" id="nav-features" data-i18n="nav.features">Features</a>
+      <a href="#security" id="nav-security" data-i18n="nav.security">Security</a>
+      <a href="#performance" id="nav-performance" data-i18n="nav.performance">Performance</a>
+      <a href="#start" id="nav-start" data-i18n="nav.start">Get started</a>
+    </nav>
+    <div class="nav-right">
+      <div class="seg" role="group" aria-label="Language">
+        <button type="button" id="lang-en" data-set="en" aria-pressed="true">EN</button>
+        <button type="button" id="lang-ja" data-set="ja" aria-pressed="false">日本語</button>
+        <button type="button" id="lang-hk" data-set="hk" aria-pressed="false">繁中</button>
+      </div>
+      <a class="gh" id="nav-github" href="https://github.com/cchikachika/TurnixVeloxField">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="hero">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow" data-i18n="hero.eyebrow">Single HTML file &middot; 100% offline &middot; Zero dependencies</div>
+        <h1>TurnixVeloxField</h1>
+        <p class="tagline" data-i18n="hero.title">Millions of rows.<br>One HTML file.</p>
+        <p class="lead" data-i18n="hero.lead">A GPU-accelerated CSV and TSV editor that runs entirely from <code>file://</code>. Plain-text tables only (no <code>.xlsx</code> or binary spreadsheet files). No server, no install, no network access, no telemetry. Double-click and start working.</p>
+        <div class="cta">
+          <a class="btn btn-primary" id="cta-download" href="https://github.com/cchikachika/TurnixVeloxField/releases/latest">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16h12"/></svg>
+            <span data-i18n="cta.download">Download .html</span>
+          </a>
+          <a class="btn btn-ghost" id="cta-demo" href="app.html" data-i18n="cta.demo">Open live demo</a>
+          <a class="text-link" id="cta-source" href="https://github.com/cchikachika/TurnixVeloxField" data-i18n="cta.source">View source on GitHub</a>
+        </div>
+        <p class="footnote" data-i18n="hero.note">The demo runs entirely inside your browser. Files you open are never uploaded anywhere.</p>
+        <p class="footnote browsers" data-i18n="hero.browsers">Use a Chromium-based browser (Chrome, Edge, etc.). WebGPU is used when available, with a WebGL2 fallback.</p>
+      </div>
+      <div class="hero-visual">
+        <div class="window" id="hero-window">
+          <div class="window-bar"><i></i><i></i><i></i><div class="title">TurnixVeloxField.html</div></div>
+          <picture><source media="(max-width: 600px)" srcset="assets/m-grid-light.png" width="1110" height="720"><img src="assets/grid-light.png" width="1440" height="900" alt="TurnixVeloxField showing 100,000 synthetic order rows" fetchpriority="high"></picture>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-band">
+  <div class="wrap">
+    <div class="stats reveal">
+      <div class="stat"><b><span data-i18n="stat.big">5M</span><small data-i18n="stat.u1">rows</small></b><span data-i18n="stat.rows">built-in benchmark dataset</span></div>
+      <div class="stat"><b>0<small data-i18n="stat.u2">requests</small></b><span data-i18n="stat.requests">to external networks</span></div>
+      <div class="stat"><b>0<small data-i18n="stat.u3">dependencies</small></b><span data-i18n="stat.deps">no npm packages required</span></div>
+      <div class="stat"><b>1<small data-i18n="stat.fileunit">file</small></b><span data-i18n="stat.file">about 2.2 MB, works offline</span></div>
+    </div>
+  </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="kicker" data-i18n="feat.kicker">Features</div>
+        <h2 class="h2" data-i18n="feat.title">Grid tools for CSV and TSV, without the spreadsheet baggage.</h2>
+        <p class="sec-lead" data-i18n="feat.lead">Everything you reach for when cleaning, reshaping, and checking tabular data, running locally on your GPU.</p>
+      </div>
+
+      <div class="rows">
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r0.kicker">No nonsense</div>
+            <h3 data-i18n="r0.title">No server, no Docker nonsense.</h3>
+            <p data-i18n="r0.body">The whole app is a single HTML file of about 2.2 MB. No server to run, no Docker image to pull, no runtime to install, no account to create. Just the tools you need for tabular data, and nothing else.</p>
+            <ul class="ticks">
+              <li data-i18n="r0.t1">No server, no Docker, no install</li>
+              <li data-i18n="r0.t2">Zero npm dependencies, no sign-in, no telemetry</li>
+              <li data-i18n="r0.t3">Opens instantly from <code>file://</code></li>
+              <li data-i18n="r0.t4">Full IME support for Japanese, Cangjie, and Quick input</li>
+            </ul>
+          </div>
+          <div class="shot"><picture><source media="(max-width: 600px)" srcset="assets/m-blank.png" width="1110" height="675"><img src="assets/blank.png" width="1440" height="900" alt="A new blank sheet with the compact toolbar" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r1.kicker">Lazy load</div>
+            <h3 data-i18n="r1.title">Jump to row 5,000,000 without loading the file.</h3>
+            <p data-i18n="r1.body">Files are read in slices on demand, so memory stays small even when the data does not. Four Web Workers build the index in the background while you keep scrolling. There is no 1,048,576-row cap.</p>
+            <ul class="ticks">
+              <li data-i18n="r1.t1"><code>Blob.slice</code> paging with a 20 MB page cache</li>
+              <li data-i18n="r1.t2">At row 5,000,000, only 0.4 MB of 470 MB is held in RAM</li>
+              <li data-i18n="r1.t3">GPU grid renderer with a glyph atlas</li>
+            </ul>
+            <p class="fine" data-i18n="r1.note">Note: once uncompressed in memory, data can sometimes take up more space than the raw file.</p>
+          </div>
+          <div class="shot"><picture><source media="(max-width: 600px)" srcset="assets/m-row5m.png" width="1170" height="690"><img src="assets/row5m.png" width="1440" height="900" alt="Grid jumped to row 5,000,000" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r2.kicker">GPU sort</div>
+            <h3 data-i18n="r2.title">Multi-level sorting on the GPU.</h3>
+            <p data-i18n="r2.body">Stack as many sort levels as you need, including sorting text by its length in Unicode code points. Sorting runs as a bitonic sort on WebGPU, with a WebGL2 fallback.</p>
+            <ul class="ticks">
+              <li data-i18n="r2.t1">WebGPU bitonic sort</li>
+              <li data-i18n="r2.t2">Empty cells always sort last</li>
+              <li data-i18n="r2.t3">Stack as many sort levels as you need</li>
+            </ul>
+          </div>
+          <div class="shot center"><picture><source media="(max-width: 600px)" srcset="assets/m-sort-modal.png" width="960" height="675"><img src="assets/sort-modal.png" width="1440" height="900" alt="Custom sort dialog" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r10.kicker">Data vis</div>
+            <h3 data-i18n="r10.title">See the numbers at a glance.</h3>
+            <p data-i18n="r10.body">Show any numeric column as a heatmap, as an inline bar next to each value, or as bars on their own, with sequential and diverging color scales. Set it per column from the header, or for every numeric column at once.</p>
+            <ul class="ticks">
+              <li data-i18n="r10.t1">Heatmap, inline bar, or bar only</li>
+              <li data-i18n="r10.t2">8 palettes, including diverging scales</li>
+              <li data-i18n="r10.t3">One click for all numeric columns</li>
+            </ul>
+          </div>
+          <div class="shot center"><picture><source media="(max-width: 600px)" srcset="assets/m-data-vis.png" width="885" height="675"><img src="assets/data-vis.png" width="1440" height="900" alt="Inline bars, bar-only, and heatmap columns side by side" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r6.kicker">Tensor builder</div>
+            <h3 data-i18n="r6.title">Build every combination in one step.</h3>
+            <p data-i18n="r6.body">Select a block with labels along its top row and left column, and the tensor builder fills the grid with every pairing: joined text, sums, or products. The dialog shows the final size and memory estimate before anything is written.</p>
+            <ul class="ticks">
+              <li data-i18n="r6.t1">Row + column, column + row, add, or multiply</li>
+              <li data-i18n="r6.t2">Preview of the result before it is applied</li>
+              <li data-i18n="r6.t3">Size and RAM estimate for large products</li>
+            </ul>
+          </div>
+          <div class="shot"><picture><source media="(max-width: 600px)" srcset="assets/m-tensor-builder.png" width="990" height="1230"><img src="assets/tensor-builder.png" width="1440" height="900" alt="Tensor builder dialog combining row and column labels" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r7.kicker">Non-destructive view</div>
+            <h3 data-i18n="r7.title">What is in the file is what you see.</h3>
+            <p data-i18n="r7.body">The grid shows each value exactly as it is stored. Leading zeros, trailing zeros, and long ID numbers are never reformatted, rounded, or converted to scientific notation behind your back.</p>
+            <ul class="ticks">
+              <li data-i18n="r7.t1"><code>007</code> stays <code>007</code>, <code>1.50</code> stays <code>1.50</code></li>
+              <li data-i18n="r7.t2">Long IDs are not rounded</li>
+              <li data-i18n="r7.t3">Number formats change the view, not the data</li>
+              <li data-i18n="r7.t4">Reads plain-text RFC 4180 CSV, TSV, and Markdown tables (no <code>.xlsx</code>)</li>
+              <li data-i18n="r7.t5">Writes <code>\n</code> line endings only</li>
+              <li data-i18n="r7.t6">Newlines inside a cell are disabled for good and converted to a single line on import</li>
+            </ul>
+          </div>
+          <div class="shot"><picture><source media="(max-width: 600px)" srcset="assets/m-raw-view.png" width="1140" height="585"><img src="assets/raw-view.png" width="1440" height="900" alt="Values shown exactly as stored, with leading and trailing zeros" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r8.kicker">BigInt support</div>
+            <h3 data-i18n="r8.title">Exact numbers beyond 15 digits.</h3>
+            <p data-i18n="r8.body">Integers and decimals longer than a 64-bit float can hold are handled with BigInt arithmetic, so sums stay exact and <code>0.1 + 0.2</code> is <code>0.3</code>. Fill series also count up 20-digit IDs without losing a digit.</p>
+            <ul class="ticks">
+              <li data-i18n="r8.t1">Exact SUM on integers of any length</li>
+              <li data-i18n="r8.t2">Exact decimal sums, no floating-point drift</li>
+              <li data-i18n="r8.t3">Fill series for long IDs and zero-padded codes</li>
+            </ul>
+          </div>
+          <div class="shot"><picture><source media="(max-width: 600px)" srcset="assets/m-bigint.png" width="990" height="750"><img src="assets/bigint.png" width="1440" height="900" alt="Exact sums of 30-digit integers and decimals" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r11.kicker">History &amp; Diff</div>
+            <h3 data-i18n="r11.title">Every edit, with a diff.</h3>
+            <p data-i18n="r11.body">Hold the Undo button to open the history timeline. Compare any two steps cell by cell, with the changed characters highlighted, or as two grids side by side, then restore the state you want.</p>
+            <ul class="ticks">
+              <li data-i18n="r11.t1">Up to 500 undo and redo steps</li>
+              <li data-i18n="r11.t2">Cell Diff, or side-by-side Entry Diff</li>
+              <li data-i18n="r11.t3">Filter the diff by row, cell, or value</li>
+            </ul>
+          </div>
+          <div class="shot"><picture><source media="(max-width: 600px)" srcset="assets/m-history-diff.png" width="1230" height="795"><img src="assets/history-diff.png" width="1440" height="440" alt="History timeline with a side-by-side diff of two states" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r5.kicker">Mascot</div>
+            <h3 data-i18n="r5.title">The creation and annihilation operator chick.</h3>
+            <p data-i18n="r5.body">Named after the ladder operators of quantum mechanics, this chick sits on a ladder in the corner of the grid. When you clear, cut, or de-duplicate, it annihilates exactly the cells being removed with an eye laser, so you always see what just disappeared.</p>
+            <ul class="ticks">
+              <li data-i18n="r5.t1">Targets the exact range being cleared</li>
+              <li data-i18n="r5.t2">Also fires on cut and duplicate-row removal</li>
+              <li data-i18n="r5.t3">Over in a third of a second</li>
+            </ul>
+          </div>
+          <div class="shot"><picture><source media="(max-width: 600px)" srcset="assets/m-chick-laser.png" width="1020" height="675"><img src="assets/chick-laser.png" width="1440" height="900" alt="The ladder chick firing an eye laser at cleared cells" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r9.kicker">Mascot</div>
+            <h3 data-i18n="r9.title">A chick sprinting on a Minkowski field.</h3>
+            <p data-i18n="r9.body">Named after the flat spacetime of special relativity, this light-cone sprinter runs along the scrollbar thumb while you scroll, and takes a rest the moment you stop. It is a quiet cue for where you are in a file with millions of rows.</p>
+            <ul class="ticks">
+              <li data-i18n="r9.t1">Runs only while you are scrolling</li>
+              <li data-i18n="r9.t2">Rests about 0.2 seconds after you stop</li>
+            </ul>
+          </div>
+          <div class="shot"><picture><source media="(max-width: 600px)" srcset="assets/m-scroll-chick.png" width="870" height="600"><img src="assets/scroll-chick.png" width="1440" height="900" alt="The Minkowski light-cone sprinter chick running along the scrollbar" loading="lazy"></picture></div>
+        </div>
+
+        <div class="row reveal">
+          <div class="copy">
+            <div class="kicker" data-i18n="r3.kicker">Filter</div>
+            <h3 data-i18n="r3.title">AutoFilter with live value counts.</h3>
+            <p data-i18n="r3.body">Every column gets a filter with distinct values and their counts, condition filters with AND / OR clauses, and a global search across the whole file.</p>
+            <ul class="ticks">
+              <li data-i18n="r3.t1">Value counts for 1,000,000 rows in under 200 ms</li>
+              <li data-i18n="r3.t2">Text, number, and date column types</li>
+              <li data-i18n="r3.t3">Plain-text columns never evaluate formulas</li>
+            </ul>
+          </div>
+          <div class="shot"><picture><source media="(max-width: 600px)" srcset="assets/m-autofilter.png" width="960" height="1095"><img src="assets/autofilter.png" width="1440" height="900" alt="AutoFilter panel with value counts" loading="lazy"></picture></div>
+        </div>
+      </div>
+
+      <h3 class="ctx-head reveal" data-i18n="ctx.title">Everything is one right-click away.</h3>
+      <div class="ctx-shots reveal">
+        <div class="ann-scroll"><div class="ann" style="aspect-ratio:1200/577">
+          <img src="assets/menu-copy.png" width="510" height="557" alt="Context menu with the Copy submenu open" loading="lazy" style="left:28.750%;top:1.733%;width:42.500%">
+          <svg viewBox="0 0 1200 577" aria-hidden="true"><circle cx="351" cy="142" r="3.5"/><path d="M351 142.0H321H309"/><circle cx="351" cy="242" r="3.5"/><path d="M351 242.0H321V217.3H309"/><circle cx="351" cy="278" r="3.5"/><path d="M351 278.0H321V275.3H309"/><circle cx="351" cy="306" r="3.5"/><path d="M351 306.0H321V333.3H309"/><circle cx="351" cy="398" r="3.5"/><circle cx="351" cy="426" r="3.5"/><path d="M351 398H335M351 426H335M335 398V426M335 412H321H309"/><circle cx="351" cy="490" r="3.5"/><circle cx="351" cy="518" r="3.5"/><circle cx="351" cy="546" r="3.5"/><path d="M351 490H335M351 518H335M351 546H335M335 490V546M335 518H321H309"/><circle cx="835" cy="30" r="3.5"/><circle cx="835" cy="58" r="3.5"/><circle cx="835" cy="86" r="3.5"/><circle cx="835" cy="114" r="3.5"/><path d="M835 30H851M835 58H851M835 86H851M835 114H851M851 30V114M851 72H865H877"/></svg>
+          <span class="ann-l l" style="right:74.917%;top:24.610%;max-width:25.00%"><b data-i18n="a.case">Change case</b><small data-i18n="a.case.d">8 modes</small></span>
+          <span class="ann-l l" style="right:74.917%;top:37.667%;max-width:25.00%"><b data-i18n="a.uniq">Unique rows</b><small data-i18n="a.uniq.d">Optional occurrence count column</small></span>
+          <span class="ann-l l" style="right:74.917%;top:47.718%;max-width:25.00%"><b data-i18n="a.concat">Concatenate columns</b><small data-i18n="a.concat.d">Join the selected columns into one</small></span>
+          <span class="ann-l l" style="right:74.917%;top:57.770%;max-width:25.00%"><b data-i18n="a.tensor">Tensor builder</b><small data-i18n="a.tensor.d">Cartesian product of the columns</small></span>
+          <span class="ann-l l" style="right:74.917%;top:71.404%;max-width:25.00%"><b data-i18n="a.len">Sort by string length</b><small data-i18n="a.len.d">Shortest or longest first</small></span>
+          <span class="ann-l l" style="right:74.917%;top:89.775%;max-width:25.00%"><b data-i18n="a.cap">Capture selection</b><small data-i18n="a.cap.d">As PNG, JPG, or to the clipboard</small></span>
+          <span class="ann-l r" style="left:73.750%;top:12.478%;max-width:25.00%"><b data-i18n="a.copy">Copy as</b><small data-i18n="a.copy.d">CSV, TSV, Markdown, or HTML</small></span>
+        </div></div>
+        <div class="ann-scroll"><div class="ann" style="aspect-ratio:1200/552">
+          <img src="assets/menu-paste.png" width="560" height="532" alt="Context menu with the Paste submenu open" loading="lazy" style="left:26.667%;top:1.812%;width:46.667%">
+          <svg viewBox="0 0 1200 552" aria-hidden="true"><circle cx="326" cy="113" r="3.5"/><path d="M326 113.0H296H284"/><circle cx="326" cy="278" r="3.5"/><path d="M326 278.0H296H284"/><circle cx="876" cy="87" r="3.5"/><path d="M876 87.0H906V59H918"/><circle cx="876" cy="123" r="3.5"/><path d="M876 123.0H906V117H918"/><circle cx="876" cy="160" r="3.5"/><circle cx="876" cy="188" r="3.5"/><path d="M876 160H892M876 188H892M892 160V188M892 174H906V194H918"/><circle cx="876" cy="224" r="3.5"/><circle cx="876" cy="252" r="3.5"/><path d="M876 224H892M876 252H892M892 224V252M892 238H906V252H918"/></svg>
+          <span class="ann-l l" style="right:77.000%;top:20.471%;max-width:23.17%"><b data-i18n="a.clear">Clear contents</b><small data-i18n="a.clear.d">The chick fires its eye laser</small></span>
+          <span class="ann-l l" style="right:77.000%;top:50.362%;max-width:23.17%"><b data-i18n="a.split">Split column</b><small data-i18n="a.split.d">By separator, first or last k, or every k characters</small></span>
+          <span class="ann-l r" style="left:77.167%;top:10.690%;max-width:23.00%"><b data-i18n="a.tr">Paste transposed</b><small data-i18n="a.tr.d">Rows become columns</small></span>
+          <span class="ann-l r" style="left:77.167%;top:21.196%;max-width:23.00%"><b data-i18n="a.skip">Skip blank cells</b><small data-i18n="a.skip.d">Leave out empty cells in Z and N order</small></span>
+          <span class="ann-l r" style="left:77.167%;top:35.145%;max-width:23.00%"><b data-i18n="a.z">Z order</b><small data-i18n="a.z.d">Row by row, into a row or column</small></span>
+          <span class="ann-l r" style="left:77.167%;top:45.651%;max-width:23.00%"><b data-i18n="a.n">N order</b><small data-i18n="a.n.d">Column by column, into a row or column</small></span>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="security" class="alt">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="kicker" data-i18n="sec.kicker">Security</div>
+        <h2 class="h2" data-i18n="sec.title">Your data never leaves the tab.</h2>
+        <p class="sec-lead" data-i18n="sec.lead">The app is air-gapped by construction. Network APIs are locked at startup, nothing is persisted in the browser, and the build refuses to ship if network code slips in.</p>
+      </div>
+      <div class="spec-wrap reveal">
+        <dl class="spec">
+          <div class="spec-row"><dt data-i18n="s.net">fetch / XHR / WebSocket</dt><dd data-i18n="s.net.v">Locked</dd></div>
+          <div class="spec-row"><dt data-i18n="s.store">localStorage / IndexedDB</dt><dd data-i18n="s.store.v">Not used</dd></div>
+          <div class="spec-row"><dt data-i18n="s.clip">Clipboard read API</dt><dd data-i18n="s.clip.v">Not used</dd></div>
+          <div class="spec-row"><dt data-i18n="s.dir">Directory picker</dt><dd data-i18n="s.dir.v">Not used</dd></div>
+          <div class="spec-row"><dt data-i18n="s.csp">Content Security Policy</dt><dd data-i18n="s.csp.v">Strict, no-referrer</dd></div>
+          <div class="spec-row"><dt>AVX SIMD / Wasm / JIT</dt><dd data-i18n="s.simd.v">Not used</dd></div>
+          <div class="spec-row"><dt data-i18n="s.ext">External requests (E2E)</dt><dd>0</dd></div>
+        </dl>
+        <div class="terminal" aria-label="Build output">
+<div class="terminal-bar"><i></i><i></i><i></i></div>
+<pre><span class="c">$</span> node scripts/build-standalone.mjs
+<span class="k">[build-standalone]</span> Wrote TurnixVeloxField.html
+                   (2218946 bytes, 2166.9 KB)
+<span class="k">[build-standalone]</span> Worker source: 264847 bytes
+                   Syntax check: <span class="ok">OK</span>
+                   Air-Gap Gate: <span class="ok">PASS</span>
+
+<span class="c">$</span> node scripts/verify-e2e.mjs
+<span class="ok">17/17 passed</span>   exceptions 0   console errors 0
+externalRequests: <span class="ok">0</span></pre>
+        </div>
+      </div>
+      <div class="sec-why reveal">
+        <div class="sec-why-head">
+          <h3 data-i18n="nj.title">Why no AVX-family SIMD or JIT</h3>
+          <p class="sec-why-lead" data-i18n="nj.lead">TurnixVeloxField does not support AVX-family CPU SIMD (AVX / AVX2 / AVX-512), WebAssembly, or runtime JIT code generation for three technical reasons:</p>
+        </div>
+        <ol class="sec-reasons">
+          <li><strong data-i18n="nj.1t">No non-human-readable bytecode</strong><span data-i18n="nj.1b">Everything inside <code>TurnixVeloxField.html</code> — HTML, CSS, JavaScript, and GPU shaders — is plain text you can read and audit directly in View Source, with no opaque WebAssembly or native binary blobs.</span></li>
+          <li><strong data-i18n="nj.2t">No dynamic code evaluation at runtime</strong><span data-i18n="nj.2b">The Content Security Policy omits <code>'unsafe-eval'</code> and <code>'wasm-unsafe-eval'</code>, blocking <code>eval()</code>, <code>new Function()</code>, and runtime bytecode compilation. Formulas run through a fixed recursive-descent parser instead of compiling expressions at runtime.</span></li>
+          <li><strong data-i18n="nj.3t">Browser sandbox and CPU portability</strong><span data-i18n="nj.3b">A <code>file://</code> browser tab exposes no raw x86 AVX intrinsics, so the same single HTML file runs identically on x86-64 and ARM (including Apple Silicon) and in hardened JIT-disabled browser modes — offloading parallel work to WebGPU / WebGL2 shaders and Web Workers instead.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="performance">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="kicker" data-i18n="perf.kicker">Performance</div>
+        <h2 class="h2" data-i18n="perf.title">Measured, not promised.</h2>
+        <p class="sec-lead" data-i18n="perf.lead">End-to-end timings on the built-in 1,000,000-row and 5,000,000-row datasets. The larger one is well past the 1,048,576-row limit of the best-known desktop spreadsheet.</p>
+      </div>
+      <div class="bench reveal">
+        <div class="bench-big">
+          <div class="bench-card"><b>5,000,000<small data-i18n="b.rowsu">rows</small></b><span data-i18n="b.rows">No 1,048,576-row cap</span></div>
+          <div class="bench-card"><div class="pair"><div><b><i class="le">&le;</i>1.0<small data-i18n="b.sec">s</small></b><em data-i18n="b.l1">1M rows</em></div><div><b><i class="le">&le;</i>1.5<small data-i18n="b.sec">s</small></b><em data-i18n="b.l5">5M rows</em></div></div><span data-i18n="b.index">Generate and index (98 MB / 470 MB)</span></div>
+          <div class="bench-card"><div class="pair"><div><b>2.3<small data-i18n="b.sec">s</small></b><em data-i18n="b.l1">1M rows</em></div><div><b>11.1<small data-i18n="b.sec">s</small></b><em data-i18n="b.l5">5M rows</em></div></div><span data-i18n="b.export">Full CSV export</span></div>
+        </div>
+        <div class="bars">
+          <h3 data-i18n="b.ops">Operations</h3>
+          <div class="bar bar-head"><span class="label"></span><span class="col" data-i18n="b.l1">1M rows</span><span class="col" data-i18n="b.l5">5M rows</span></div>
+          <div class="bar"><span class="label" data-i18n="b.sort2">Sort, 2 columns</span><div class="cell"><div class="track"><div class="fill m1" style="--w:100%"></div></div><span class="val">0.46<small data-i18n="b.sec">s</small></span></div><div class="cell"><div class="track"><div class="fill" style="--w:100%"></div></div><span class="val">2.64<small data-i18n="b.sec">s</small></span></div></div>
+          <div class="bar"><span class="label" data-i18n="b.sort1">Sort, 1 column</span><div class="cell"><div class="track"><div class="fill m1" style="--w:43%"></div></div><span class="val">0.20<small data-i18n="b.sec">s</small></span></div><div class="cell"><div class="track"><div class="fill" style="--w:34%"></div></div><span class="val">0.90<small data-i18n="b.sec">s</small></span></div></div>
+          <div class="bar"><span class="label" data-i18n="b.search">Search</span><div class="cell"><div class="track"><div class="fill m1" style="--w:41.3%"></div></div><span class="val">0.19<small data-i18n="b.sec">s</small></span></div><div class="cell"><div class="track"><div class="fill" style="--w:28.2%"></div></div><span class="val">0.75<small data-i18n="b.sec">s</small></span></div></div>
+          <div class="bar"><span class="label" data-i18n="b.facets">Value counts</span><div class="cell"><div class="track"><div class="fill m1" style="--w:35.7%"></div></div><span class="val">0.16<small data-i18n="b.sec">s</small></span></div><div class="cell"><div class="track"><div class="fill" style="--w:27.7%"></div></div><span class="val">0.73<small data-i18n="b.sec">s</small></span></div></div>
+          <div class="bar"><span class="label" data-i18n="b.filter">Filter</span><div class="cell"><div class="track"><div class="fill m1" style="--w:37.2%"></div></div><span class="val">0.17<small data-i18n="b.sec">s</small></span></div><div class="cell"><div class="track"><div class="fill" style="--w:28.5%"></div></div><span class="val">0.75<small data-i18n="b.sec">s</small></span></div></div>
+        </div>
+      </div>
+      <div class="env reveal">
+        <div class="env-head"><h3 data-i18n="env.title">Test environment</h3><code>python3 scripts/benchmark.py --rows 5000000 --repeat 5 --export</code></div>
+        <dl class="env-grid">
+          <div><dt data-i18n="env.os">Operating system</dt><dd>Windows 10</dd></div>
+          <div><dt data-i18n="env.browser">Browser</dt><dd>Vivaldi (Chromium 152)</dd></div>
+          <div><dt data-i18n="env.cpu">CPU</dt><dd data-i18n="ev.cpu">AMD Ryzen, 16 threads</dd></div>
+          <div><dt data-i18n="env.mem">Memory</dt><dd>32 GB</dd></div>
+          <div><dt data-i18n="env.gpu">GPU</dt><dd>NVIDIA GeForce RTX 5080</dd></div>
+          <div><dt data-i18n="env.backend">Compute backend</dt><dd data-i18n="ev.backend">WebGPU, 16 workers</dd></div>
+          <div><dt data-i18n="env.data">Dataset</dt><dd data-i18n="ev.data">Built-in generator, 10 columns</dd></div>
+          <div><dt data-i18n="env.method">Method</dt><dd data-i18n="ev.method">Median of 5 runs</dd></div>
+          <div><dt data-i18n="env.net">Network</dt><dd data-i18n="ev.net">0 external requests</dd></div>
+        </dl>
+        <p class="env-note" data-i18n="env.note">Generate-and-index times are upper bounds. Results vary with hardware, browser and drivers. Run <code>scripts/benchmark.py</code> to measure your own machine.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="kicker" data-i18n="st.kicker">Get started</div>
+        <h2 class="h2" data-i18n="st.title">Up and running in ten seconds.</h2>
+      </div>
+      <div class="steps reveal">
+        <div class="step"><h3 data-i18n="st.1t">Download</h3><p data-i18n="st.1b">Grab <code>TurnixVeloxField.html</code> from the Releases page.</p></div>
+        <div class="step"><h3 data-i18n="st.2t">Double-click</h3><p data-i18n="st.2b">It opens in your browser from <code>file://</code>. Nothing to install.</p></div>
+        <div class="step"><h3 data-i18n="st.3t">Open a file</h3><p data-i18n="st.3b">Load a CSV, TSV, or Markdown table, or try the built-in synthetic data.</p></div>
+      </div>
+      <div class="build reveal">
+        <span data-i18n="st.build">Prefer to build it yourself? Node.js 18+, no dependencies:</span>
+        <code>node scripts/build-standalone.mjs</code>
+      </div>
+    </div>
+  </section>
+
+  <section id="why" class="why">
+    <div class="wrap">
+      <figure class="reveal" style="margin:0">
+        <blockquote data-i18n="why.q">The big paid spreadsheet is trash. The big free one is the ultimate trash.<br>That is why I made this.</blockquote>
+        <figcaption data-i18n="why.by">cchikachika, author</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="try" class="try">
+    <div class="wrap reveal">
+      <img class="try-mark" src="assets/quantum-chick.svg" alt="Watermark chick bathing in a quantum vacuum field" width="160" height="160">
+      <p class="try-lore" data-i18n="try.lore"><strong>A chick bathing in a quantum field.</strong> The empty-sheet watermark soaks in quantum vacuum foam (<code>&lt;0|a a&dagger;|0&gt;</code>) inside a virtual-particle loop — drawn on the bottom GPU layer so your data naturally covers it whenever cells are filled.</p>
+      <h2 class="try-title" data-i18n="try.title">No install, no sign-up. Try it now.</h2>
+      <div class="try-cta">
+        <a class="btn btn-primary" id="try-demo" href="app.html" data-i18n="try.demo">Open live demo</a>
+        <a class="btn btn-ghost" id="try-download" href="https://github.com/cchikachika/TurnixVeloxField/releases/latest" data-i18n="try.download">Download .html</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="disclaimer">
+    <div class="wrap">
+      <div class="disclaimer reveal">
+        <div class="kicker" data-i18n="d.kicker">Disclaimer</div>
+        <h2 data-i18n="d.title">Vibe-coded. No warranty.</h2>
+        <p data-i18n="d.body">TurnixVeloxField was written largely by AI coding agents under human direction. It ships with automated tests, but it has <strong>not</strong> been professionally reviewed, and the code has not been reviewed line by line by a human. <strong>Keep a backup of every file you open with it.</strong></p>
+        <p class="legal" data-i18n="d.legal">THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES, DATA LOSS OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/mark.svg" alt="" width="24" height="21">TurnixVeloxField</a>
+    <nav>
+      <a href="https://github.com/cchikachika/TurnixVeloxField" data-i18n="f.source">Source</a>
+      <a href="https://github.com/cchikachika/TurnixVeloxField/releases" data-i18n="f.releases">Releases</a>
+      <a href="https://github.com/cchikachika/TurnixVeloxField/issues" data-i18n="f.issues">Issues</a>
+    </nav>
+    <span data-i18n="f.note">Vibe-coded. Provided as is, without warranty.</span>
+  </div>
+  <div class="wrap fonts">
+    <p><strong data-i18n="f.fonts.t">Fonts</strong> <span data-i18n="f.fonts">TurnixVeloxField does not bundle or download any font files. It only requests the following fonts from the system by name and uses them when installed: Noto Sans CJK (HK / JP), Inter, and JetBrains Mono (all under the SIL Open Font License 1.1). Noto is a trademark of Google LLC. If they are not installed, the system default fonts are used.</span> <a href="https://openfontlicense.org/">SIL Open Font License 1.1</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.documentElement.classList.add('js');
+  var I18N = {
+    ja: {
+      'notice.title': 'バイブコーディング製のプロジェクトです。無保証です。',
+      'notice.body': '現状のまま提供されます。開くファイルは必ずバックアップしてください。',
+      'notice.link': '免責事項を読む',
+      'nav.features': '機能', 'nav.security': 'セキュリティ', 'nav.performance': 'パフォーマンス', 'nav.start': 'はじめかた',
+      'hero.eyebrow': '単一 HTML ファイル &middot; 100% オフライン &middot; 外部依存ゼロ',
+      'hero.title': '数百万行を、<br>HTML ひとつで。',
+      'hero.lead': '<code>file://</code> だけで完結する、GPU アクセラレーション対応の CSV / TSV エディタ。プレーンテキストの表専用で、<code>.xlsx</code> などのバイナリ表計算ファイルには対応していません。サーバー不要、インストール不要、通信なし、テレメトリなし。ダブルクリックですぐに使えます。',
+      'cta.download': '.html をダウンロード', 'cta.demo': 'ライブデモを開く', 'cta.source': 'GitHub でソースを見る',
+      'hero.note': 'デモはすべてブラウザ内で動作します。開いたファイルがどこかにアップロードされることはありません。', 'hero.browsers': 'Chromium ベースのブラウザ（Chrome、Edge など）をお使いください。WebGPU が使えない場合は WebGL2 で動作します。',
+      'stat.big': '500万', 'stat.u1': '行', 'stat.u2': '件', 'stat.u3': '個', 'stat.rows': '内蔵ベンチマークデータ', 'stat.requests': '外部ネットワークへの通信', 'stat.deps': 'npm 依存パッケージ', 'stat.fileunit': 'ファイル', 'stat.file': '約 2.2 MB、オフラインで動作',
+      'feat.kicker': '機能', 'feat.title': 'CSV / TSV に必要なグリッド編集機能を、表計算ソフトの重さなしで。',
+      'feat.lead': 'データの整形・変形・確認に必要な道具を一通り。すべてローカルの GPU 上で動きます。',
+      'r0.kicker': '余計なものなし', 'r0.title': 'サーバーも Docker も、余計な手間は一切なし。',
+      'r0.body': 'アプリ全体が約 2.2 MB の HTML ファイルひとつ。動かすサーバーも、取得する Docker イメージも、インストールするランタイムも、作成するアカウントもありません。表データに必要な道具だけで、それ以外は何もありません。',
+      'r0.t1': 'サーバー不要、Docker 不要、インストール不要', 'r0.t2': 'npm 依存ゼロ、サインイン不要、テレメトリなし', 'r0.t3': '<code>file://</code> からすぐに起動',
+      'r1.kicker': '遅延読み込み', 'r1.title': 'ファイル全体を読まずに、5,000,000 行目へ。',
+      'r1.body': 'ファイルは必要な分だけスライスして読み込むため、データが大きくてもメモリは小さいまま。スクロールしている間に、4 つの Web Worker が裏でインデックスを作ります。1,048,576 行の上限もありません。',
+      'r1.t1': '<code>Blob.slice</code> ページング、20 MB ページキャッシュ', 'r1.t2': '5,000,000 行目を表示中も、470 MB のうちメモリ上は 0.4 MB だけ', 'r1.t3': 'グリフアトラスによる GPU グリッド描画', 'r1.note': '注意: メモリ上で展開されたデータは、元のファイルより大きくなる場合があります。',
+      'r2.kicker': 'GPU ソート', 'r2.title': 'GPU で動く複数レベルのソート。',
+      'r2.body': 'ソート条件は必要なだけ重ねられ、Unicode コードポイント数による文字列長ソートも使えます。ソートは WebGPU 上のバイトニックソートで実行し、WebGL2 にもフォールバックします。',
+      'r2.t1': 'WebGPU バイトニックソート', 'r2.t2': '空のセルは常に最後', 'r2.t3': 'ソート条件はいくつでも重ねられる',
+      'r6.kicker': 'テンソルビルダー', 'r6.title': 'すべての組み合わせを一度に。',
+      'r6.body': '上端の行と左端の列にラベルを置いた範囲を選ぶと、テンソルビルダーがすべての組み合わせで表を埋めます。文字列の連結、和、積から選べます。書き込む前に、出力サイズと推定メモリ量が表示されます。',
+      'r6.t1': '行 + 列、列 + 行、加算、乗算', 'r6.t2': '適用前に結果をプレビュー', 'r6.t3': '大きな直積ではサイズと RAM を見積もり',
+      'r7.kicker': '非破壊ビュー', 'r7.title': 'ファイルの中身を、そのまま表示。',
+      'r7.body': 'グリッドは各値を保存されているとおりに表示します。先頭のゼロ、末尾のゼロ、長い ID 番号が、勝手に書式変更・丸め・指数表記に変わることはありません。',
+      'r7.t1': '<code>007</code> は <code>007</code>、<code>1.50</code> は <code>1.50</code> のまま', 'r7.t2': '長い ID も丸めない', 'r7.t3': '数値書式は表示だけを変え、データは変えない',
+      'r8.kicker': 'BigInt 対応', 'r8.title': '15 桁を超えても正確な数値。',
+      'r8.body': '64 ビット浮動小数点数に収まらない長さの整数や小数は BigInt で計算するため、合計は正確なまま。<code>0.1 + 0.2</code> は <code>0.3</code> になります。連続データの入力でも、20 桁の ID を 1 桁も失わずに増やせます。',
+      'r8.t1': '任意の長さの整数で正確な SUM', 'r8.t2': '浮動小数点の誤差がない小数の合計', 'r8.t3': '長い ID やゼロ埋めコードの連続データ入力',
+      'r10.kicker': 'クイック可視化', 'r10.title': '数値をひと目で。', 'r10.body': '数値列をヒートマップ、値の横に並ぶインラインバー、またはバーのみで表示できます。連続・発散のカラースケールに対応し、列ごとにヘッダーから、またはすべての数値列に一括で設定できます。', 'r10.t1': 'ヒートマップ、インラインバー、バーのみ', 'r10.t2': '発散スケールを含む 8 種類のパレット', 'r10.t3': 'すべての数値列にワンクリックで適用',
+      'r11.kicker': '履歴と差分', 'r11.title': 'すべての編集に、差分を。', 'r11.body': '元に戻すボタンを長押しすると、履歴タイムラインが開きます。任意の 2 つの段階を、変更された文字を強調したセル単位で、または 2 つのグリッドを並べて比較し、必要な状態に戻せます。', 'r11.t1': '最大 500 段階の元に戻す / やり直し', 'r11.t2': 'セル差分、または並べて比較するエントリー差分', 'r11.t3': '行・セル・値で差分を絞り込み',
+      'r7.t4': 'プレーンテキストの RFC 4180 CSV、TSV、Markdown 表を読み込み（<code>.xlsx</code> 非対応）', 'r7.t5': '改行は <code>\\n</code> のみで書き出し', 'r7.t6': 'セル内改行は廃止しており、読み込み時に 1 行へ変換されます', 'r0.t4': '日本語・倉頡・速成の IME に完全対応',
+      'r5.kicker': 'マスコット', 'r5.title': '生成・消滅演算子ひよこ。',
+      'r5.body': '量子力学のはしご演算子（昇降演算子）にちなんで、このひよこは表の隅のはしごに座っています。クリア、切り取り、重複削除のとき、消えるセルを目からのレーザーでぴったり消滅させるので、何が消えたのかが一目でわかります。',
+      'r5.t1': 'クリアする範囲をピンポイントで狙う', 'r5.t2': '切り取りや重複行の削除でも発射', 'r5.t3': 'わずか 0.3 秒で完了',
+      'r9.kicker': 'マスコット', 'r9.title': 'Minkowski 場を駆けるひよこ。',
+      'r9.body': '特殊相対論の平坦な時空にちなんだ「光円錐スプリンター」です。スクロール中はスクロールバーのつまみの上を走り、止まるとすぐに休みます。数百万行のファイルの中で、今どこにいるかをさりげなく教えてくれます。',
+      'r9.t1': 'スクロール中だけ走る', 'r9.t2': '止めてから約 0.2 秒で休憩',
+      'r3.kicker': 'フィルタ', 'r3.title': '値の件数がわかるオートフィルタ。',
+      'r3.body': '各列に、重複なしの値とその件数、AND / OR 条件フィルタ付きのフィルタを用意。ファイル全体の検索もできます。',
+      'r3.t1': '100 万行の値の件数集計を 200 ms 未満で', 'r3.t2': 'テキスト・数値・日付の列型', 'r3.t3': 'テキスト列では数式を評価しない',
+      'ctx.title': 'すべての機能を右クリックひとつで。',
+      'a.copy': '形式を選んでコピー', 'a.copy.d': 'CSV、TSV、Markdown、HTML', 'a.case': '大文字・小文字変換', 'a.case.d': '8 モード', 'a.uniq': '重複行の削除', 'a.uniq.d': '出現回数列も追加可能', 'a.concat': '列の結合', 'a.concat.d': '選択した列を 1 列にまとめる', 'a.tensor': 'テンソルビルダー', 'a.tensor.d': '選択した列のすべての組み合わせ', 'a.len': '文字列長でソート', 'a.len.d': '短い順・長い順', 'a.cap': '選択範囲をキャプチャ', 'a.cap.d': 'PNG、JPG、クリップボードへ', 'a.clear': '内容をクリア', 'a.clear.d': 'ひよこが目からレーザーを発射', 'a.split': '列の分割', 'a.split.d': '区切り文字、先頭 / 末尾 k 文字、<br>k 文字ごと', 'a.tr': '転置貼り付け', 'a.tr.d': '行と列を入れ替える', 'a.skip': '空白セルをスキップ', 'a.skip.d': 'Z 順・N 順で空のセルを除外', 'a.z': 'Z 順', 'a.z.d': '行ごとに読み、1 行か 1 列に', 'a.n': 'N 順', 'a.n.d': '列ごとに読み、1 行か 1 列に',
+      'perf.lead': '内蔵の 1,000,000 行と 5,000,000 行のデータでのエンドツーエンド計測です。5,000,000 行は主流のデスクトップ表計算ソフトの上限 1,048,576 行を大きく超えています。', 'env.title': 'テスト環境', 'env.os': 'OS', 'env.browser': 'ブラウザ', 'env.cpu': 'CPU', 'env.mem': 'メモリ', 'env.gpu': 'GPU', 'env.backend': '演算バックエンド', 'env.data': 'データセット', 'env.method': '計測方法', 'env.net': 'ネットワーク', 'ev.cpu': 'AMD Ryzen、16 スレッド', 'ev.backend': 'WebGPU、16 ワーカー', 'ev.data': '内蔵ジェネレーター、10 列', 'ev.method': '5 回の中央値', 'ev.net': '外部通信 0 件', 'env.note': '生成とインデックス作成の時間は上限値です。数値はハードウェア、ブラウザ、ドライバーにより変わります。<code>scripts/benchmark.py</code> で手元の環境でも計測できます。',
+      'b.rowsu': '行', 'b.sec': 's', 'b.rows': '1,048,576 行の上限なし', 'b.index': '生成とインデックス作成（98 MB / 470 MB）', 'b.export': 'CSV 全件エクスポート', 'b.ops': '操作', 'b.l5': '500 万行', 'b.l1': '100 万行', 'b.sort1': 'ソート（1 列）', 'b.sort2': 'ソート（2 列）', 'b.search': '検索', 'b.filter': 'フィルタ', 'b.facets': '値の件数集計',
+      'why.q': '大手の有料表計算ソフトはゴミ。でも有名な無料のものは究極のゴミ。<br>だから自分で作りました。', 'why.by': '作者 cchikachika',
+      'try.lore': '<strong>量子場に浸かるひよこ。</strong> 空のシートの右下に浮かぶ透かしマスコットで、仮想粒子ループの中で量子真空の泡（<code>&lt;0|a a&dagger;|0&gt;</code>）に浸かっています。GPU の最下層に描画されるため、セルが埋まると自然にデータの裏へ隠れます。',
+      'try.title': 'インストール不要、登録不要。今すぐ試せます。', 'try.demo': 'ライブデモを開く', 'try.download': '.html をダウンロード',
+      'sec.kicker': 'セキュリティ', 'sec.title': 'データはタブの外に出ません。',
+      'sec.lead': '構造そのものがエアギャップ。起動時にネットワーク API をロックし、ブラウザには何も保存せず、ネットワークコードが混入したらビルド自体が失敗します。',
+      's.net.v': 'ロック済み', 's.store.v': '不使用', 's.clip': 'クリップボード読み取り API', 's.clip.v': '不使用', 's.dir': 'ディレクトリピッカー', 's.dir.v': '不使用', 's.csp': 'コンテンツセキュリティポリシー', 's.csp.v': '厳格、no-referrer', 's.simd.v': '不使用', 's.ext': '外部リクエスト（E2E）',
+      'nj.title': 'AVX 系 SIMD と JIT をサポートしない理由',
+      'nj.lead': 'TurnixVeloxField は次の 3 つの技術的な理由から、AVX 系 CPU SIMD（AVX / AVX2 / AVX-512）、WebAssembly、および実行時の JIT コード生成をサポートしていません。',
+      'nj.1t': '人間が読めないバイトコードを含めないため', 'nj.1b': '<code>TurnixVeloxField.html</code> の中身（HTML、CSS、JavaScript、GPU シェーダー）はすべてプレーンテキストで、「ソースを表示」からそのまま監査できます。不透明な WebAssembly やネイティブバイナリは一切同梱しません。',
+      'nj.2t': '実行時の動的コード評価を行わないため', 'nj.2b': 'Content Security Policy から <code>\'unsafe-eval\'</code> と <code>\'wasm-unsafe-eval\'</code> を除外し、<code>eval()</code>、<code>new Function()</code>、実行時のバイトコードコンパイルを遮断しています。数式も実行時にコード生成せず、固定の再帰下降パーサーで評価します。',
+      'nj.3t': 'ブラウザサンドボックスと CPU アーキテクチャ非依存のため', 'nj.3b': '<code>file://</code> のブラウザタブからは x86 固有の AVX 命令に直接アクセスできない一方、単一の HTML ファイルが x86-64 でも ARM（Apple Silicon など）でも、JIT を無効化した高セキュリティモードのブラウザでも同じように動作します。並列処理は WebGPU / WebGL2 シェーダーと Web Worker で実行します。',
+      'perf.kicker': 'パフォーマンス', 'perf.title': '約束ではなく、実測値。',
+      'st.kicker': 'はじめかた', 'st.title': '10 秒で使い始められます。',
+      'st.1t': 'ダウンロード', 'st.1b': 'Releases ページから <code>TurnixVeloxField.html</code> を入手。',
+      'st.2t': 'ダブルクリック', 'st.2b': '<code>file://</code> のままブラウザで開きます。インストール不要。',
+      'st.3t': 'ファイルを開く', 'st.3b': 'CSV、TSV、Markdown 表を読み込むか、内蔵のサンプルデータで試せます。',
+      'st.build': '自分でビルドしたい場合は Node.js 18 以上、依存なしで:',
+      'd.kicker': '免責事項', 'd.title': 'バイブコーディング製。無保証。',
+      'd.body': 'TurnixVeloxField のコードの大部分は、人間の指示のもとで AI コーディングエージェントが書いたものです。自動テストはありますが、専門家による監査や 1 行ずつのレビューは<strong>行われていません</strong>。<strong>開くファイルは必ずバックアップを取ってください。</strong>',
+      'd.legal': '本ソフトウェアは「現状のまま」提供され、商品性、特定目的への適合性、権利非侵害の保証を含め、明示・黙示を問わず一切の保証はありません。本ソフトウェアの使用に起因する請求、損害、データ消失その他の責任について、作者は一切責任を負いません。',
+      'f.source': 'ソース', 'f.releases': 'リリース', 'f.issues': 'Issues', 'f.note': 'バイブコーディング製。現状のまま、無保証で提供。',
+      'f.fonts.t': 'フォント', 'f.fonts': 'TurnixVeloxField はフォントファイルを同梱もダウンロードもしません。以下のフォントを名前でシステムに要求し、インストールされている場合にのみ使用します: Noto Sans CJK（HK / JP）、Inter、JetBrains Mono（いずれも SIL Open Font License 1.1）。Noto は Google LLC の商標です。インストールされていない場合は、システムの既定フォントが使われます。'
+    },
+    hk: {
+      'notice.title': '本項目以 Vibe Coding 方式開發，不提供任何保證。',
+      'notice.body': '按現狀提供。開啟任何檔案前，請務必先行備份。',
+      'notice.link': '閱讀免責聲明',
+      'nav.features': '功能', 'nav.security': '安全', 'nav.performance': '效能', 'nav.start': '開始使用',
+      'hero.eyebrow': '單一 HTML 檔案 &middot; 100% 離線 &middot; 零外部依賴',
+      'hero.title': '幾百萬行數據<br>一個 HTML 檔案',
+      'hero.lead': '完全於 <code>file://</code> 運行、GPU 加速的 CSV / TSV 編輯器。專為純文字表格而設（不支援 <code>.xlsx</code> 等二進制試算表檔案），無需伺服器、無需安裝、不連接網絡、不收集遙測數據。雙擊即可使用。',
+      'cta.download': '下載 .html', 'cta.demo': '開啟線上示範', 'cta.source': '在 GitHub 查看原始碼',
+      'hero.note': '示範完全於瀏覽器內運行，開啟的檔案不會上傳至任何地方。', 'hero.browsers': '請使用基於 Chromium 的瀏覽器（如 Chrome、Edge）。支援 WebGPU 時會優先使用，否則自動改用 WebGL2。',
+      'stat.big': '5百萬',
+      'stat.u1': '行', 'stat.u2': '個', 'stat.u3': '個', 'stat.rows': '內置效能測試數據', 'stat.requests': '對外網絡請求', 'stat.deps': 'npm 依賴', 'stat.fileunit': '個檔案', 'stat.file': '約 2.2 MB，可離線運行',
+      'feat.kicker': '功能', 'feat.title': '專為 CSV / TSV 而設的表格工具，沒有試算表軟件的累贅。',
+      'feat.lead': '清理、重整及核對表格數據所需的工具一應俱全，全部於本機 GPU 上運行。',
+      'r0.kicker': '拒絕多餘', 'r0.title': '無需伺服器，沒有 Docker 之類的麻煩。',
+      'r0.body': '整個應用程式就是一個約 2.2 MB 的 HTML 檔案。無需架設伺服器、無需下載 Docker 映像、無需安裝執行環境，亦無需註冊帳戶。只提供處理表格數據所需的工具，別無其他。',
+      'r0.t1': '無需伺服器、無需 Docker、無需安裝', 'r0.t2': '零 npm 依賴、無需登入、不收集遙測數據', 'r0.t3': '從 <code>file://</code> 即時開啟',
+      'r1.kicker': '延遲載入', 'r1.title': '無需載入整個檔案，即可跳至第 5,000,000 行。',
+      'r1.body': '檔案按需要分段讀取，即使數據龐大，記憶體用量依然細小。捲動畫面的同時，4 個 Web Worker 會在背景建立索引。亦沒有 1,048,576 行的上限。',
+      'r1.t1': '<code>Blob.slice</code> 分頁，20 MB 頁面快取', 'r1.t2': '顯示第 5,000,000 行時，470 MB 之中只有 0.4 MB 存於記憶體', 'r1.t3': '以字形圖集進行 GPU 表格渲染', 'r1.note': '注意：數據於記憶體中解壓後，所佔空間有時會大於原始檔案。',
+      'r2.kicker': 'GPU 排序', 'r2.title': '於 GPU 上執行的多層排序。',
+      'r2.body': '排序層數可按需要自由增加，亦可按 Unicode 字元數排序字串長度。排序以 WebGPU 雙調排序執行，並可改用 WebGL2。',
+      'r2.t1': 'WebGPU 雙調排序', 'r2.t2': '空白儲存格一律排於最後', 'r2.t3': '排序層數不設上限',
+      'r6.kicker': '張量生成器', 'r6.title': '一步生成所有組合。',
+      'r6.body': '選取一個首行及首欄均為標籤的範圍，張量生成器即會以所有配對填滿表格，可選擇連接文字、相加或相乘。寫入前會先顯示輸出大小及預計記憶體用量。',
+      'r6.t1': '行 + 欄、欄 + 行、相加或相乘', 'r6.t2': '套用前預覽結果', 'r6.t3': '大型乘積會預先估算大小及記憶體',
+      'r7.kicker': '非破壞性檢視', 'r7.title': '原始內容，原封不動。',
+      'r7.body': '表格會按儲存時的原樣顯示每個值。開頭的零、尾隨的零及長編號，均不會在你不知情下被重新格式化、四捨五入或轉為科學記數法。',
+      'r7.t1': '<code>007</code> 仍是 <code>007</code>，<code>1.50</code> 仍是 <code>1.50</code>', 'r7.t2': '長編號不會被四捨五入', 'r7.t3': '數字格式只改變顯示，不改變數據',
+      'r8.kicker': '支援 BigInt', 'r8.title': '超過 15 位數字仍然精確。',
+      'r8.body': '超出 64 位元浮點數範圍的整數及小數會以 BigInt 運算，因此總和保持精確，<code>0.1 + 0.2</code> 就是 <code>0.3</code>。自動填充序列時，20 位數字的編號亦不會遺失任何一位。',
+      'r8.t1': '任何長度的整數均可精確 SUM', 'r8.t2': '小數總和沒有浮點誤差', 'r8.t3': '長編號及補零代碼的填充序列',
+      'r10.kicker': '快速數據視覺化', 'r10.title': '數字，一目了然。', 'r10.body': '任何數值欄位均可顯示為熱圖、數值旁的行內棒形圖，或只顯示棒形圖，並提供順序及發散色階。可於欄位標題逐欄設定，亦可一次套用至所有數值欄位。', 'r10.t1': '熱圖、行內棒形圖或只顯示棒形圖', 'r10.t2': '8 款色板，包括發散色階', 'r10.t3': '一按套用至所有數值欄位',
+      'r11.kicker': '歷史與差異', 'r11.title': '每次編輯，都有差異比較。', 'r11.body': '長按「復原」按鈕，即可開啟歷史時間軸。任選兩個步驟，以儲存格逐一比較並標示改動的字元，或將兩個表格並排比較，然後還原至所需狀態。', 'r11.t1': '最多 500 步復原 / 重做', 'r11.t2': '儲存格差異，或並排的項目差異', 'r11.t3': '按行、儲存格或數值篩選差異',
+      'r7.t4': '讀取純文字 RFC 4180 CSV、TSV 及 Markdown 表格（不支援 <code>.xlsx</code>）', 'r7.t5': '換行只寫入 <code>\\n</code>', 'r7.t6': '永久停用儲存格內換行，匯入時自動轉為單行', 'r0.t4': '完整支援日文、倉頡及速成輸入法',
+      'r5.kicker': '吉祥物', 'r5.title': '產生與湮滅算符小雞。',
+      'r5.body': '名稱取自量子力學的階梯算符，這隻小雞就坐在表格角落的梯子上。清除、剪下或移除重複行時，牠會以眼部激光準確湮滅即將刪除的儲存格，讓你清楚看到剛被移除的內容。',
+      'r5.t1': '精準瞄準清除範圍', 'r5.t2': '剪下及移除重複行時同樣會發射', 'r5.t3': '約 0.3 秒內完成',
+      'r9.kicker': '吉祥物', 'r9.title': '在 Minkowski 場上奔跑的小雞。',
+      'r9.body': '以狹義相對論的平直時空命名的「光錐短跑手」。捲動畫面時，牠會在捲軸滑塊上奔跑，一停下便立即休息。在幾百萬行的檔案中，牠會默默提示你身處的位置。',
+      'r9.t1': '只在捲動時奔跑', 'r9.t2': '停止捲動約 0.2 秒後休息',
+      'r3.kicker': '篩選', 'r3.title': '即時顯示數量的自動篩選。',
+      'r3.body': '每一欄均設有篩選器，列出各個唯一值及其數量，支援 AND / OR 條件篩選，並可搜尋整個檔案。',
+      'r3.t1': '1百萬行的唯一值計數於 200 ms 內完成', 'r3.t2': '支援文字、數字及日期欄位類型', 'r3.t3': '純文字欄不會計算公式',
+      'ctx.title': '所有功能，右鍵一按即用。',
+      'a.copy': '以指定格式複製', 'a.copy.d': 'CSV、TSV、Markdown 或 HTML', 'a.case': '大小寫轉換', 'a.case.d': '8 種模式', 'a.uniq': '移除重複行', 'a.uniq.d': '可加入出現次數欄', 'a.concat': '合併欄位', 'a.concat.d': '將所選欄位合併為一欄', 'a.tensor': '張量生成器', 'a.tensor.d': '所選欄位的所有組合', 'a.len': '按字串長度排序', 'a.len.d': '由短至長或由長至短', 'a.cap': '擷取選取範圍', 'a.cap.d': '儲存為 PNG、JPG 或複製至剪貼簿', 'a.clear': '清除內容', 'a.clear.d': '小雞會發射眼部激光', 'a.split': '分拆欄位', 'a.split.d': '按分隔符、首或末 k 個字元、每 k 個字元', 'a.tr': '轉置貼上', 'a.tr.d': '行與欄互換', 'a.skip': '略過空白儲存格', 'a.skip.d': '以 Z 或 N 次序貼上時不計空白儲存格', 'a.z': 'Z 次序', 'a.z.d': '逐行讀取，貼上為一行或一欄', 'a.n': 'N 次序', 'a.n.d': '逐欄讀取，貼上為一行或一欄',
+      'perf.lead': '以內置 1,000,000 行及 5,000,000 行數據進行的端對端計時。後者遠超主流桌面試算表 1,048,576 行的上限。', 'env.title': '測試環境', 'env.os': '作業系統', 'env.browser': '瀏覽器', 'env.cpu': '處理器', 'env.mem': '記憶體', 'env.gpu': '顯示卡', 'env.backend': '運算後端', 'env.data': '數據集', 'env.method': '測試方法', 'env.net': '網絡', 'ev.cpu': 'AMD Ryzen，16 線程', 'ev.backend': 'WebGPU，16 個 worker', 'ev.data': '內置生成器，10 欄', 'ev.method': '5 次的中位數', 'ev.net': '對外請求 0 次', 'env.note': '生成及索引時間為上限值。實際數字視乎硬件、瀏覽器及驅動程式而定。可用 <code>scripts/benchmark.py</code> 在自己的電腦上實測。',
+      'b.rowsu': '行', 'b.sec': '秒', 'b.rows': '沒有 1,048,576 行上限', 'b.index': '生成及索引（98 MB / 470 MB）', 'b.export': '完整匯出 CSV', 'b.ops': '操作', 'b.l5': '5百萬行', 'b.l1': '1百萬行', 'b.sort1': '排序（1 欄）', 'b.sort2': '排序（2 欄）', 'b.search': '搜尋', 'b.filter': '篩選', 'b.facets': '唯一值計數',
+      'why.q': '大廠嗰件係垃圾，但免費嗰件libre乜鬼嘢就更加係究極垃圾，<br>屌喇媽所以我自己整。', 'why.by': '作者 cchikachika',
+      'try.lore': '<strong>浸泡於量子場的小雞。</strong> 空白表格右下角的水印吉祥物，在虛粒子迴圈之中浸泡於量子真空泡沫（<code>&lt;0|a a&dagger;|0&gt;</code>）。繪製於 GPU 最底層，一旦儲存格填入數據，便會自然隱沒於數據之後。',
+      'try.title': '免安裝、免註冊——立即試用', 'try.demo': '開啟線上示範', 'try.download': '下載 .html',
+      'sec.kicker': '安全', 'sec.title': '數據不會離開瀏覽器分頁。',
+      'sec.lead': '從設計上完全離線。啟動時即鎖定網絡 API，不在瀏覽器儲存任何資料；一旦混入網絡程式碼，建置即告失敗。',
+      's.net.v': '已鎖定', 's.store.v': '不使用', 's.clip': '剪貼簿讀取 API', 's.clip.v': '不使用', 's.dir': '資料夾選擇器', 's.dir.v': '不使用', 's.csp': '內容安全政策', 's.csp.v': '嚴格，no-referrer', 's.simd.v': '不使用', 's.ext': '對外請求（E2E）',
+      'nj.title': '為何不支援 AVX 系列 SIMD 與 JIT',
+      'nj.lead': '基於以下三項技術原因，TurnixVeloxField 不支援 AVX 系列處理器 SIMD（AVX / AVX2 / AVX-512）、WebAssembly 及執行時 JIT 程式碼生成：',
+      'nj.1t': '拒絕人類無法閱讀的位元組碼（bytecode）', 'nj.1b': '<code>TurnixVeloxField.html</code> 內的所有內容（HTML、CSS、JavaScript 及 GPU 著色器）均為純文字程式碼，可直接開啟原始碼審閱，絕不夾帶不透明的 WebAssembly 或二進制機械碼。',
+      'nj.2t': '禁止於執行時動態求值或編譯程式碼', 'nj.2b': '內容安全政策（CSP）不開放 <code>\'unsafe-eval\'</code> 與 <code>\'wasm-unsafe-eval\'</code>，從根本封鎖 <code>eval()</code>、<code>new Function()</code> 及執行時位元組碼編譯；公式亦以固定的遞迴下降剖析器計算，不會在執行時動態生成程式碼。',
+      'nj.3t': '瀏覽器沙盒限制與跨處理器架構一致', 'nj.3b': '<code>file://</code> 瀏覽器分頁不開放直接呼叫 x86 AVX 指令集，亦因此令同一個 HTML 檔案可在 x86-64 與 ARM（包括 Apple Silicon）電腦，以至停用 JIT 的強化安全模式瀏覽器上完全一致地運行；平行運算則交由 WebGPU / WebGL2 著色器及 Web Worker 負責。',
+      'perf.kicker': '效能', 'perf.title': '實測數據，而非空談。',
+      'st.kicker': '開始使用', 'st.title': '十秒內即可開始使用。',
+      'st.1t': '下載', 'st.1b': '從 Releases 頁面下載 <code>TurnixVeloxField.html</code>。',
+      'st.2t': '雙擊', 'st.2b': '瀏覽器會以 <code>file://</code> 直接開啟，無需安裝。',
+      'st.3t': '開啟檔案', 'st.3b': '載入 CSV、TSV 或 Markdown 表格，或以內置示範數據試用。',
+      'st.build': '如需自行建置，只需 Node.js 18 或以上版本，無任何依賴:',
+      'd.kicker': '免責聲明', 'd.title': '以 Vibe Coding 方式開發，不提供任何保證。',
+      'd.body': 'TurnixVeloxField 大部分程式碼由 AI 編程代理在人類指示下編寫。雖設有自動化測試，但<strong>未經</strong>專業審查，亦未經人手逐行審閱程式碼。<strong>開啟任何檔案前，請務必先行備份。</strong>',
+      'd.legal': '本軟件按「現狀」提供，不附帶任何明示或暗示的保證，包括但不限於適銷性、特定用途適用性及不侵權的保證。因使用本軟件而引致的任何索償、損害、資料遺失或其他責任，作者概不負責。',
+      'f.source': '原始碼', 'f.releases': '發佈', 'f.issues': '問題回報', 'f.note': '以 Vibe Coding 方式開發。按現狀提供，不提供任何保證。',
+      'f.fonts.t': '字型', 'f.fonts': 'TurnixVeloxField 不會內附或下載任何字型檔案，只會以名稱向系統要求以下字型，並在已安裝時使用：Noto Sans CJK（HK / JP）、Inter 及 JetBrains Mono（全部採用 SIL Open Font License 1.1）。Noto 為 Google LLC 的商標。如未安裝，則會使用系統預設字型。'
+    }
+  };
+  var nodes = document.querySelectorAll('[data-i18n]');
+  var EN = {};
+  for (var i = 0; i < nodes.length; i++) EN[nodes[i].getAttribute('data-i18n')] = nodes[i].innerHTML;
+  var LANG = { en: 'en', ja: 'ja', hk: 'zh-HK' };
+  function setLang(l) {
+    if (!LANG[l]) l = 'en';
+    var dict = I18N[l] || {};
+    for (var i = 0; i < nodes.length; i++) {
+      var k = nodes[i].getAttribute('data-i18n');
+      nodes[i].innerHTML = dict[k] != null ? dict[k] : EN[k];
+    }
+    document.documentElement.lang = LANG[l];
+    var b = document.querySelectorAll('.seg button');
+    for (var j = 0; j < b.length; j++) b[j].setAttribute('aria-pressed', String(b[j].getAttribute('data-set') === l));
+  }
+  var m = location.hash.match(/lang=(en|ja|hk)/);
+  var nav = (navigator.language || '').toLowerCase();
+  setLang(m ? m[1] : nav.indexOf('ja') === 0 ? 'ja' : nav.indexOf('zh') === 0 ? 'hk' : 'en');
+  document.querySelector('.seg').addEventListener('click', function (e) {
+    var t = e.target.closest('button[data-set]');
+    if (!t) return;
+    setLang(t.getAttribute('data-set'));
+    history.replaceState(null, '', '#lang=' + t.getAttribute('data-set'));
+  });
+
+  var navEl = document.getElementById('nav');
+  function onScroll() { navEl.classList.toggle('scrolled', window.scrollY > 8); }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+
+  function reveal(el) {
+    el.classList.add('in');
+  }
+  var items = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { reveal(e.target); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.08 });
+    for (var k = 0; k < items.length; k++) io.observe(items[k]);
+  } else {
+    for (var q = 0; q < items.length; q++) reveal(items[q]);
+  }
+})();
+</script>
+</body>
+</html>

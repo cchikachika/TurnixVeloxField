@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en" translate="no" class="notranslate" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TurnixVeloxField — High-Performance Lazy CSV Editor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='1.38 2.48 61.24 61.24' fill='none' aria-label='Turnix (Turnix velox · 16px Favicon Head) - Turnix velox Face Favicon'%3E%3Cpath d='M 32 10.0 C 48.2 10.0 58.2 19.6 58.6 34.4 C 59.0 47.8 48.4 56.2 32 56.2 C 15.6 56.2 5.0 47.8 5.4 34.4 C 5.8 19.6 15.8 10.0 32 10.0 Z' fill='%23FFFFFF' stroke='%23FFFFFF' stroke-width='6.0' stroke-linejoin='round'/%3E%3Cpath d='M 32 10.0 C 48.2 10.0 58.2 19.6 58.6 34.4 C 59.0 47.8 48.4 56.2 32 56.2 C 15.6 56.2 5.0 47.8 5.4 34.4 C 5.8 19.6 15.8 10.0 32 10.0 Z' fill='%23D48B5C'/%3E%3Cpath d='M 11.5 21.5 C 15.5 13.8 22.8 10.0 32 10.0 C 41.2 10.0 48.5 13.8 52.5 21.5 C 46.5 18.8 39.5 20.5 32 21.5 C 24.5 20.5 17.5 18.8 11.5 21.5 Z' fill='%23875135'/%3E%3Cpath d='M 32 10.4 C 33.8 10.4 34.6 13.8 34.2 18.8 L 29.8 18.8 C 29.4 13.8 30.2 10.4 32 10.4 Z' fill='%23F7E9D7'/%3E%3Cpath d='M 12.2 23.4 C 14.4 19.2 20.2 18.4 24.8 21.4 C 21.2 21.6 16.4 22.2 12.2 23.4 Z M 51.8 23.4 C 49.6 19.2 43.8 18.4 39.2 21.4 C 42.8 21.6 47.6 22.2 51.8 23.4 Z' fill='%23F7E9D7'/%3E%3Cpath d='M 17.5 42.2 C 22.2 38.6 41.8 38.6 46.5 42.2 C 46.2 50.8 40.4 55.8 32 55.8 C 23.6 55.8 17.8 50.8 17.5 42.2 Z' fill='%23F7E9D7'/%3E%3Cpath d='M 32 10.0 C 48.2 10.0 58.2 19.6 58.6 34.4 C 59.0 47.8 48.4 56.2 32 56.2 C 15.6 56.2 5.0 47.8 5.4 34.4 C 5.8 19.6 15.8 10.0 32 10.0 Z' stroke='%235C3520' stroke-width='1.65'/%3E%3Ccircle cx='18.6' cy='28.8' r='5.38' fill='%23F7E9D7'/%3E%3Ccircle cx='18.6' cy='28.8' r='4.3' fill='%23181412'/%3E%3Ccircle cx='17.5' cy='27.42' r='1.63' fill='%23FFFFFF'/%3E%3Ccircle cx='45.4' cy='28.8' r='5.38' fill='%23F7E9D7'/%3E%3Ccircle cx='45.4' cy='28.8' r='4.3' fill='%23181412'/%3E%3Ccircle cx='44.3' cy='27.42' r='1.63' fill='%23FFFFFF'/%3E%3Cpath d='M 32 28.6 C 37.8 28.6 40.6 32.8 40.6 36.4 C 40.6 40.4 36.8 44.0 32 44.8 C 27.2 44.0 23.4 40.4 23.4 36.4 C 23.4 32.8 26.2 28.6 32 28.6 Z' fill='%236E8296' stroke='%235C3520' stroke-width='1.45'/%3E%3Cpath d='M 24.2 36.8 Q 32 39.4 39.8 36.8' stroke='%235C3520' stroke-width='1.35' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Compact Title + Ribbon Toolbar -->
+    <header class="ribbon" role="toolbar" aria-label="TurnixVeloxField toolbar">
+      <div class="brand" title="TurnixVeloxField — GPU-Accelerated Lazy CSV Spreadsheet">
+        <span class="brand-icon" aria-hidden="true">
+          <svg id="brand-chick-svg" width="42" height="37" viewBox="2.38 7.0 59.24 52.2" fill="none" aria-label="Turnix (Turnix velox · 16px Favicon Head) - Turnix velox Face Favicon">
+            <path d="M 32 10.0 C 48.2 10.0 58.2 19.6 58.6 34.4 C 59.0 47.8 48.4 56.2 32 56.2 C 15.6 56.2 5.0 47.8 5.4 34.4 C 5.8 19.6 15.8 10.0 32 10.0 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6.0" stroke-linejoin="round" />
+            <path d="M 32 10.0 C 48.2 10.0 58.2 19.6 58.6 34.4 C 59.0 47.8 48.4 56.2 32 56.2 C 15.6 56.2 5.0 47.8 5.4 34.4 C 5.8 19.6 15.8 10.0 32 10.0 Z" fill="#D48B5C" />
+            <path d="M 11.5 21.5 C 15.5 13.8 22.8 10.0 32 10.0 C 41.2 10.0 48.5 13.8 52.5 21.5 C 46.5 18.8 39.5 20.5 32 21.5 C 24.5 20.5 17.5 18.8 11.5 21.5 Z" fill="#875135" />
+            <path d="M 32 10.4 C 33.8 10.4 34.6 13.8 34.2 18.8 L 29.8 18.8 C 29.4 13.8 30.2 10.4 32 10.4 Z" fill="#F7E9D7" />
+            <path d="M 12.2 23.4 C 14.4 19.2 20.2 18.4 24.8 21.4 C 21.2 21.6 16.4 22.2 12.2 23.4 Z M 51.8 23.4 C 49.6 19.2 43.8 18.4 39.2 21.4 C 42.8 21.6 47.6 22.2 51.8 23.4 Z" fill="#F7E9D7" />
+            <path d="M 17.5 42.2 C 22.2 38.6 41.8 38.6 46.5 42.2 C 46.2 50.8 40.4 55.8 32 55.8 C 23.6 55.8 17.8 50.8 17.5 42.2 Z" fill="#F7E9D7" />
+            <path d="M 32 10.0 C 48.2 10.0 58.2 19.6 58.6 34.4 C 59.0 47.8 48.4 56.2 32 56.2 C 15.6 56.2 5.0 47.8 5.4 34.4 C 5.8 19.6 15.8 10.0 32 10.0 Z" stroke="#5C3520" stroke-width="1.65" />
+            <ellipse cx="18.6" cy="28.8" rx="5.38" ry="5.38" fill="#F7E9D7" />
+            <ellipse cx="18.6" cy="28.8" rx="4.3" ry="4.3" fill="#181412" />
+            <ellipse cx="17.5" cy="27.42" rx="1.63" ry="1.63" fill="#FFFFFF" />
+            <ellipse cx="45.4" cy="28.8" rx="5.38" ry="5.38" fill="#F7E9D7" />
+            <ellipse cx="45.4" cy="28.8" rx="4.3" ry="4.3" fill="#181412" />
+            <ellipse cx="44.3" cy="27.42" rx="1.63" ry="1.63" fill="#FFFFFF" />
+            <path d="M 32 28.6 C 37.8 28.6 40.6 32.8 40.6 36.4 C 40.6 40.4 36.8 44.0 32 44.8 C 27.2 44.0 23.4 40.4 23.4 36.4 C 23.4 32.8 26.2 28.6 32 28.6 Z" fill="#6E8296" stroke="#5C3520" stroke-width="1.45" />
+            <path d="M 24.2 36.8 Q 32 39.4 39.8 36.8" stroke="#5C3520" stroke-width="1.35" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-title">TurnixVeloxField</span>
+      </div>
+
+      <div class="ribbon-divider" aria-hidden="true"></div>
+
+      <!-- File Group -->
+      <div class="ribbon-group" aria-label="File actions">
+        <input id="file-input-csv" type="file" accept=".csv,.tsv,.tab,.txt,.md,.markdown,text/csv,text/tab-separated-values,text/markdown,text/plain" hidden>
+        <button id="btn-new-csv" class="tb-btn" type="button" title="Create a new blank spreadsheet">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 2.2H9.6L12.5 5.1V13C12.5 13.44 12.14 13.8 11.7 13.8H4.3C3.86 13.8 3.5 13.44 3.5 13V3C3.5 2.56 3.86 2.2 4 2.2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M9.3 2.3V5.3H12.3M8 7.3V11.3M6 9.3H10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>New</span>
+        </button>
+
+        <button id="btn-open-csv" class="tb-btn tb-btn-primary" type="button" title="Open local CSV / TSV / Markdown table file lazily (Ctrl+O)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 4.2C2 3.54 2.54 3 3.2 3H6.1L7.6 4.7H12.8C13.46 4.7 14 5.24 14 5.9V12.3C14 12.96 13.46 13.5 12.8 13.5H3.2C2.54 13.5 2 12.96 2 12.3V4.2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+          </svg>
+          <span>Open</span>
+        </button>
+
+        <div class="save-split-wrap">
+          <div class="tb-segmented" role="group" aria-label="Save file">
+            <button id="btn-export-csv" class="tb-btn tb-btn-save-main" type="button" title="Save file in Unicode (UTF-8) — zero encoding data loss (Ctrl+S)">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 2.5H11.2L13.5 4.8V12.5C13.5 13.05 13.05 13.5 12.5 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V3.5C2.5 2.95 2.95 2.5 3.5 2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                <path d="M5.2 2.5V6H10.3V2.5M5 13.5V9.2H11V13.5" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+              </svg>
+              <span>Save</span>
+            </button>
+            <button id="btn-export-menu" class="tb-btn tb-btn-save-caret" type="button" title="Save format (always saved in lossless Unicode UTF-8)" aria-label="Choose save format" aria-haspopup="menu" aria-expanded="false">▾</button>
+          </div>
+          <div id="save-format-menu" class="save-format-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-save-format="csv"><span>Save CSV</span><span class="ext-hint">.csv · UTF-8</span></button>
+            <button type="button" role="menuitem" data-save-format="tsv"><span>Save TSV</span><span class="ext-hint">.tsv · UTF-8</span></button>
+            <button type="button" role="menuitem" data-save-format="markdown"><span>Save Markdown</span><span class="ext-hint">.md · UTF-8</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ribbon-divider" aria-hidden="true"></div>
+
+      <!-- Edit Group -->
+      <div class="ribbon-group" aria-label="Edit actions">
+        <button id="btn-undo" class="tb-btn tb-btn-history is-empty" type="button" title="Undo (Ctrl+Z) · 0 / 500 max&#10;Hold click (or right-click) for History &amp; Diff" aria-label="Undo" aria-disabled="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M6 3.5L2.5 7L6 10.5M2.7 7H9.6C11.65 7 13.3 8.5 13.3 10.35C13.3 11.6 12.65 12.6 11.6 13.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="tb-count tabular"><span id="undo-count">0</span><span id="undo-max" class="tb-count-max">/500</span></span>
+        </button>
+        <button id="btn-redo" class="tb-btn tb-btn-history is-empty" type="button" title="Redo (Ctrl+Y) · 0 / 500 max&#10;Hold click (or right-click) for History &amp; Diff" aria-label="Redo" aria-disabled="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10 3.5L13.5 7L10 10.5M13.3 7H6.4C4.35 7 2.7 8.5 2.7 10.35C2.7 11.6 3.35 12.6 4.4 13.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="tb-count tabular"><span id="redo-count">0</span><span id="redo-max" class="tb-count-max">/500</span></span>
+        </button>
+      </div>
+
+      <div class="ribbon-divider" aria-hidden="true"></div>
+
+      <!-- Data / Sort & Filter Group -->
+      <div class="ribbon-group" aria-label="Sort and filter">
+        <button id="btn-sort-asc" class="tb-btn tb-btn-compact" type="button" title="Sort active column ascending (A→Z / Smallest→Largest)" aria-label="Sort ascending">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4.5 2.5V13.2M4.5 2.5L2.1 4.9M4.5 2.5L6.9 4.9M9.3 4.2H13.8M9.3 8H12.5M9.3 11.8H11.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Asc</span>
+        </button>
+        <button id="btn-sort-desc" class="tb-btn tb-btn-compact" type="button" title="Sort active column descending (Z→A / Largest→Smallest)" aria-label="Sort descending">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4.5 13.2V2.5M4.5 13.2L2.1 10.8M4.5 13.2L6.9 10.8M9.3 4.2H11.2M9.3 8H12.5M9.3 11.8H13.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Desc</span>
+        </button>
+        <button id="btn-custom-sort" class="tb-btn" type="button" title="Multi-column custom sort">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.2 4.2H13.8M2.2 8H10.6M2.2 11.8H7.4M12.2 8.2V13.4M12.2 13.4L10.3 11.5M12.2 13.4L14.1 11.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Sort</span>
+        </button>
+        <button id="btn-toggle-filter" class="tb-btn is-active" type="button" aria-pressed="true" title="Toggle AutoFilter buttons on column headers">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.2 3H13.8L9.4 8.2V12.5L6.6 13.7V8.2L2.2 3Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+          </svg>
+          <span>Filter</span>
+        </button>
+        <button id="btn-clear-filters" class="tb-btn" type="button" title="Clear all column filters and global search" disabled>
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.2 3H11.6L8.2 7.2M6.2 9.4V13.4L8.6 12.2V9.8M11.2 9.8L14.2 12.8M14.2 9.8L11.2 12.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Clear</span>
+        </button>
+        <button id="btn-dedupe-rows" class="tb-btn" type="button" title="Unique rows (detect and remove duplicates)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.5 14.5C13.7 10.4 12.4 7.1 10.4 5.4L11.2 2.6L8.6 4.5L1.4 1.2L6.1 6.1L2.5 8.8C1.9 9.3 2.2 10.5 3.2 10.7L7.4 10.1L6.6 14.5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="7.4" cy="7.4" r="0.75" fill="currentColor"/>
+          </svg>
+          <span>Unique rows</span>
+        </button>
+      </div>
+
+      <div class="ribbon-spacer"></div>
+
+      <!-- View & Live Search Group -->
+      <div class="ribbon-group ribbon-group-right" aria-label="Search and view options">
+        <div class="search-box">
+          <svg class="search-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M10.4 10.4L13.7 13.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <input id="global-search-input" type="search" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Search (Ctrl+F)" aria-label="Search all columns">
+          <button id="btn-clear-search" class="search-clear" type="button" title="Clear search" aria-label="Clear search" hidden>×</button>
+        </div>
+
+        <select id="encoding-select" class="tb-select" title="File character encoding (re-decodes source file; Save CSV writes UTF-8)" aria-label="Character encoding">
+          <option value="utf-8" title="Unicode UTF-8">UTF-8</option>
+          <option value="big5" title="Big5 / Big5-HKSCS (Hong Kong &amp; Taiwan Traditional Chinese)">Big5 / HKSCS</option>
+          <option value="shift_jis" title="Shift_JIS / CP932 (Japanese)">Shift_JIS</option>
+          <option value="iso-2022-jp" title="ISO-2022-JP (JIS Japanese)">JIS (2022)</option>
+          <option value="euc-jp" title="EUC-JP (Japanese)">EUC-JP</option>
+          <option value="gb18030" title="GB18030 / GBK / GB2312 (Simplified Chinese)">GB18030</option>
+          <option value="euc-kr" title="EUC-KR (Korean)">EUC-KR</option>
+          <option value="utf-16le" title="Unicode UTF-16 Little Endian">UTF-16 LE</option>
+          <option value="utf-16be" title="Unicode UTF-16 Big Endian">UTF-16 BE</option>
+          <option value="windows-1252" title="Windows-1252 (Western Latin)">Win-1252</option>
+        </select>
+
+        <select id="number-format-select" class="tb-select" title="Number format for selected column(s)" aria-label="Number format">
+          <option value="raw">Raw Num</option>
+          <option value="comma">1,234.56</option>
+          <option value="currency">$1,234.56</option>
+          <option value="mixed" hidden>Mixed</option>
+        </select>
+
+        <div class="tb-segmented" role="group" aria-label="Decimal places">
+          <button id="btn-dec-decrease" class="tb-btn tb-btn-dec" type="button" title="Decrease decimal places for selected column(s)" aria-label="Decrease decimal places"><span class="dec-label"><span class="dec-dot" aria-hidden="true">.</span><span class="dec-zeros">0</span></span></button>
+          <button id="btn-dec-increase" class="tb-btn tb-btn-dec" type="button" title="Increase decimal places for selected column(s)" aria-label="Increase decimal places"><span class="dec-label"><span class="dec-dot" aria-hidden="true">.</span><span class="dec-zeros">00</span></span></button>
+        </div>
+
+        <div class="viz-split-wrap">
+          <div class="tb-segmented" role="group" aria-label="Numeric column data visualization">
+            <button id="btn-toggle-viz" class="tb-btn tb-btn-viz-main" type="button" aria-pressed="false" title="Toggle data visualization (color scales / inline bars) on numeric columns">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="9" width="2.8" height="5" rx="0.7" fill="currentColor" opacity="0.55"/>
+                <rect x="6.6" y="5.5" width="2.8" height="8.5" rx="0.7" fill="currentColor" opacity="0.8"/>
+                <rect x="11.2" y="2" width="2.8" height="12" rx="0.7" fill="currentColor"/>
+              </svg>
+              <span>Viz</span>
+            </button>
+            <button id="btn-viz-menu" class="tb-btn tb-btn-viz-caret" type="button" title="Configure column data visualization (heatmap color scale or inline bar chart)" aria-label="Data visualization options" aria-haspopup="menu" aria-expanded="false">▾</button>
+          </div>
+          <div id="viz-format-menu" class="viz-format-menu" role="menu" aria-label="Data visualization settings" hidden>
+            <div id="viz-menu-target" class="viz-menu-header">Selected Column</div>
+            <button type="button" class="viz-mode-btn" role="menuitemradio" data-viz-mode="none">
+              <span>Off (Plain Text)</span>
+              <span class="viz-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="viz-mode-btn" role="menuitemradio" data-viz-mode="heatmap">
+              <span>Color Scale (Heatmap)</span>
+              <span class="viz-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="viz-mode-btn" role="menuitemradio" data-viz-mode="bar">
+              <span>Inline Bar + Value</span>
+              <span class="viz-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="viz-mode-btn" role="menuitemradio" data-viz-mode="bar-only">
+              <span>Inline Bar Only</span>
+              <span class="viz-check" aria-hidden="true">✓</span>
+            </button>
+            <div class="viz-menu-sep" role="separator"></div>
+            <div class="viz-menu-sublabel">Color Palette</div>
+            <div class="viz-palette-grid" role="group" aria-label="Visualization color palette">
+              <button type="button" class="viz-swatch-btn" data-viz-palette="blue" title="Blue sequential scale"><span class="viz-swatch viz-sw-blue"></span><span>Blue</span></button>
+              <button type="button" class="viz-swatch-btn" data-viz-palette="green" title="Green sequential scale"><span class="viz-swatch viz-sw-green"></span><span>Green</span></button>
+              <button type="button" class="viz-swatch-btn" data-viz-palette="orange" title="Orange sequential scale"><span class="viz-swatch viz-sw-orange"></span><span>Orange</span></button>
+              <button type="button" class="viz-swatch-btn" data-viz-palette="red" title="Red sequential scale"><span class="viz-swatch viz-sw-red"></span><span>Red</span></button>
+              <button type="button" class="viz-swatch-btn" data-viz-palette="teal" title="Teal sequential scale"><span class="viz-swatch viz-sw-teal"></span><span>Teal</span></button>
+              <button type="button" class="viz-swatch-btn" data-viz-palette="red-green" title="Red to Green diverging scale"><span class="viz-swatch viz-sw-rg"></span><span>R→G</span></button>
+              <button type="button" class="viz-swatch-btn" data-viz-palette="green-red" title="Green to Red diverging scale"><span class="viz-swatch viz-sw-gr"></span><span>G→R</span></button>
+              <button type="button" class="viz-swatch-btn" data-viz-palette="blue-red" title="Blue to Red diverging scale"><span class="viz-swatch viz-sw-br"></span><span>B→R</span></button>
+            </div>
+            <div class="viz-menu-sep" role="separator"></div>
+            <button type="button" class="viz-all-btn" role="menuitem" data-viz-all="heatmap">Heatmap All Numeric Cols</button>
+            <button type="button" class="viz-all-btn" role="menuitem" data-viz-all="bar">Inline Bar All Numeric Cols</button>
+            <button type="button" class="viz-all-btn" role="menuitem" data-viz-all="none">Clear All Visualizations</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Formula / Name Box Strip -->
+    <div class="formula-bar" role="region" aria-label="Cell address and formula bar">
+      <input id="name-box-input" class="name-box tabular" type="text" value="A1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Cell address box" title="Active cell address — type e.g. E500000 or A1:C20 and press Enter">
+      <div class="formula-sep" aria-hidden="true"></div>
+      <div class="fx-badge" aria-hidden="true" title="Formula / raw value">fx</div>
+      <input id="formula-bar-input" class="formula-input" type="text" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Select a cell to view value or enter a formula (e.g. =SUM(F1:F100))" aria-label="Formula bar">
+    </div>
+
+    <!-- Slim Indexing / Operation Progress Strip (shown only when op > 150ms) -->
+    <div id="progress-strip" class="progress-strip" hidden aria-live="polite">
+      <div class="progress-meta">
+        <span id="progress-phase" class="progress-phase">Indexing</span>
+        <span id="progress-detail" class="progress-detail tabular"></span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Main Virtualized GPU Grid Viewport -->
+    <main id="grid-viewport" class="grid-viewport">
+      <canvas id="grid-canvas" tabindex="0" aria-label="Spreadsheet data grid"></canvas>
+
+      <!-- Frozen Top-Left Corner Fock Ladder Climber Chick (a† / a) + Occasional zzZ -->
+      <div id="corner-ladder-chick" class="corner-ladder-chick" aria-hidden="true">
+        <svg width="67" height="56" viewBox="5.8 12.12 52.58 43.78" preserveAspectRatio="xMaxYMax meet" fill="none" aria-label="Turnix (Turnix velox · Ladder Operators) - Fock Ladder Climber (a† / a)">
+          <g transform="translate(64, 0) scale(-1, 1)">
+            <path d="M 17 13 L 47 13 M 17 40 L 47 40" stroke="#7C3AED" stroke-width="1.76" stroke-linecap="round" opacity="0.75" />
+            <path d="M 17 54 L 47 54" stroke="#7C3AED" stroke-width="1.35" stroke-linecap="round" stroke-dasharray="2.5 2.5" opacity="0.55" />
+            <path d="M 9.5 51 L 9.5 16 M 6.5 19.5 L 9.5 16 L 12.5 19.5" stroke="#7C3AED" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M 14.5 21 L 14.5 27.5 M 12.5 23 L 16.5 23" stroke="#D48B5C" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M 54.5 16 L 54.5 47.5 M 51.5 44 L 54.5 47.5 L 57.5 44" stroke="#7C3AED" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 2" opacity="0.75" />
+            <circle cx="54.5" cy="53" r="2.2" stroke="#7C3AED" stroke-width="1.4" />
+            <path d="M 23.5 53.5 C 23.5 46.5 40.5 46.5 40.5 53.5" stroke="#7C3AED" stroke-width="1.3" stroke-dasharray="2 2" opacity="0.5" />
+            <g class="ladder-chick-body-wrap">
+              <path d="M 28.5 36.8 L 27.2 39.8 M 35.5 36.8 L 37.2 39" stroke="#D99E82" stroke-width="1.85" stroke-linecap="round" />
+              <path d="M 32 16 C 37.8 16 41.8 19.2 42.8 24 C 44.8 26.8 45.5 29.8 45.5 33 C 45.5 37.4 40 38.8 32 38.8 C 24 38.8 18.5 37.4 18.5 33 C 18.5 29.8 19.2 26.8 21.2 24 C 22.2 19.2 26.2 16 32 16 Z" fill="#D48B5C" />
+              <path d="M 23.8 31.5 C 25.8 29 28.8 28 32 28 C 35.2 28 38.2 29 40.2 31.5 C 41.5 35.5 38.5 38.2 32 38.2 C 25.5 38.2 22.5 35.5 23.8 31.5 Z" fill="#F7E9D7" />
+              <path d="M 19.5 27.5 C 15.2 25.8 14.5 30.2 18.6 33.2 Z M 44.5 27.5 C 48.8 25.8 49.5 30.2 45.4 33.2 Z" fill="#875135" />
+              <path d="M 32 21 L 35.8 24.2 L 32 27.6 L 28.2 24.2 Z" fill="#6E8296" />
+              <g class="ladder-chick-eyes-awake">
+                <circle cx="26" cy="22.4" r="2.44" fill="#F7E9D7" />
+                <circle id="corner-chick-eye-r" class="corner-chick-pupil" cx="26" cy="22.4" r="1.95" fill="#181412" />
+                <circle class="corner-chick-eye-glint" cx="25.55" cy="21.78" r="0.74" fill="#FFFFFF" />
+                <circle cx="38" cy="22.4" r="2.44" fill="#F7E9D7" />
+                <circle id="corner-chick-eye-l" class="corner-chick-pupil" cx="38" cy="22.4" r="1.95" fill="#181412" />
+                <circle class="corner-chick-eye-glint" cx="37.55" cy="21.78" r="0.74" fill="#FFFFFF" />
+              </g>
+              <path class="ladder-chick-eyes-sleep" d="M 23.8 22.5 Q 26 24.3 28.2 22.5 M 35.8 22.5 Q 38 24.3 40.2 22.5" stroke="#181412" stroke-width="1.45" stroke-linecap="round" fill="none" />
+            </g>
+          </g>
+          <g class="ladder-chick-zzz" aria-hidden="true">
+            <text class="zzz-char zzz-1" x="37.4" y="22.2">z</text>
+            <text class="zzz-char zzz-2" x="42.2" y="19.4">z</text>
+            <text class="zzz-char zzz-3" x="47.2" y="16.6">Z</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Corner Chick Delete Eye-Laser Beam Overlay -->
+      <svg id="chick-laser-overlay" class="chick-laser-overlay" aria-hidden="true">
+        <rect id="chick-laser-target" class="chick-laser-target" x="0" y="0" width="0" height="0" rx="2" />
+        <line id="chick-laser-aura-l" class="chick-laser-aura" x1="0" y1="0" x2="0" y2="0" />
+        <line id="chick-laser-aura-r" class="chick-laser-aura" x1="0" y1="0" x2="0" y2="0" />
+        <line id="chick-laser-beam-l" class="chick-laser-beam" x1="0" y1="0" x2="0" y2="0" />
+        <line id="chick-laser-beam-r" class="chick-laser-beam" x1="0" y1="0" x2="0" y2="0" />
+        <line id="chick-laser-core-l" class="chick-laser-core" x1="0" y1="0" x2="0" y2="0" />
+        <line id="chick-laser-core-r" class="chick-laser-core" x1="0" y1="0" x2="0" y2="0" />
+        <circle id="chick-laser-eye-flare-l" class="chick-laser-eye-flare" cx="0" cy="0" r="0" />
+        <circle id="chick-laser-eye-flare-r" class="chick-laser-eye-flare" cx="0" cy="0" r="0" />
+        <g id="chick-laser-spark" class="chick-laser-spark">
+          <circle id="chick-laser-spark-ring" cx="0" cy="0" r="6.5" fill="none" stroke="#FF244C" stroke-width="1.8" />
+          <path d="M -9 0 L 9 0 M 0 -9 L 0 9 M -6.2 -6.2 L 6.2 6.2 M -6.2 6.2 L 6.2 -6.2" stroke="#FFE066" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="0" cy="0" r="3.1" fill="#FFFFFF" />
+        </g>
+      </svg>
+
+      <!-- Inline Cell Editor Overlay -->
+      <input id="inline-cell-editor" class="inline-cell-editor" type="text" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" hidden aria-label="Edit active cell">
+
+      <!-- Inline Column Rename Overlay -->
+      <input id="inline-header-editor" class="inline-header-editor" type="text" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" hidden aria-label="Rename column header">
+
+      <!-- Column Reorder Drop Target Indicator (Long-Press Header Drag) -->
+      <div id="col-drop-indicator" class="col-drop-indicator" aria-hidden="true" hidden>
+        <div id="col-drop-badge" class="col-drop-badge tabular">Move → Col A</div>
+      </div>
+
+      <!-- Row Reorder Drop Target Indicator (Long-Press Row Header Drag) -->
+      <div id="row-drop-indicator" class="row-drop-indicator" aria-hidden="true" hidden>
+        <div id="row-drop-badge" class="row-drop-badge tabular">Move → Row 1</div>
+      </div>
+
+      <!-- Relativistic Minkowski Light-Cone Sprinter Chick Following Active Scrollbar -->
+      <div id="scroll-runner-chick" class="scroll-runner-chick" aria-hidden="true">
+        <svg id="scroll-runner-svg" width="84" height="84" viewBox="6.5 7.5 55 49" fill="none" aria-label="Turnix (Turnix velox · Relativistic Field) - Minkowski Light-Cone Sprinter">
+          <path id="sprinter-cone" d="M 9 9 L 55 55 M 55 9 L 9 55" stroke="#7C3AED" stroke-width="1.69" stroke-dasharray="3 2.5" opacity="0.55" />
+          <path d="M 17 10.5 Q 32 22 47 10.5 M 17 53.5 Q 32 42 47 53.5" stroke="#7C3AED" stroke-width="1.69" stroke-linecap="round" />
+          <circle id="sprinter-wake" cx="11.5" cy="32" r="3.5" stroke="#7C3AED" stroke-width="1.35" opacity="0.78" />
+          <g id="sprinter-gait">
+            <path id="sprinter-leg-back-halo" d="M 26 40.5 L 21.5 46.2 L 17 48.5" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path id="sprinter-leg-front-halo" d="M 34 40.5 L 38.8 46.8 L 43.2 49.8" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M 16.5 33.2 C 20 25 28 21.8 36.8 22.8 C 40 23 42.2 21.2 43.8 18.5 C 45.5 15.8 48.8 14.8 51.6 16.2 C 54 17.5 54.8 20.4 53.8 23.2 C 52.8 25.6 50.4 26.8 48.2 28.5 C 46.8 36.8 39.8 42 30.5 42 C 23 42 18.2 38.2 16.5 33.2 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round" />
+            <path d="M 53.2 18.2 L 59.5 21 L 52.8 23.8 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round" />
+            <path id="sprinter-leg-back" d="M 26 40.5 L 21.5 46.2 L 17 48.5" stroke="#D99E82" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
+            <path id="sprinter-leg-front" d="M 34 40.5 L 38.8 46.8 L 43.2 49.8" stroke="#D99E82" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M 16.5 33.2 C 20 25 28 21.8 36.8 22.8 C 40 23 42.2 21.2 43.8 18.5 C 45.5 15.8 48.8 14.8 51.6 16.2 C 54 17.5 54.8 20.4 53.8 23.2 C 52.8 25.6 50.4 26.8 48.2 28.5 C 46.8 36.8 39.8 42 30.5 42 C 23 42 18.2 38.2 16.5 33.2 Z" fill="#D48B5C" />
+            <path d="M 22 39.5 C 26.8 37.2 34.2 36.2 42.2 32.5 C 45 31.2 46.8 29.5 48 28.8 C 46.5 36.8 39.5 42 30.5 42 C 26.8 42 24 41 22 39.5 Z" fill="#F7E9D7" />
+            <path id="sprinter-wing" d="M 22 31.5 C 27.2 26.8 35 26.8 40.5 30.2 C 37 35.5 30.2 37.5 23.8 35.8 Z" fill="#875135" />
+            <path d="M 53.2 18.2 L 59.5 21 L 52.8 23.8 Z" fill="#6E8296" />
+            <circle cx="49.5" cy="19.8" r="2.31" fill="#F7E9D7" />
+            <circle cx="49.5" cy="19.8" r="1.85" fill="#181412" />
+            <circle cx="49.95" cy="19.21" r="0.7" fill="#FFFFFF" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Custom Unclamped Virtual Scrollbars -->
+      <div id="scrollbar-v" class="scrollbar scrollbar-v" role="scrollbar" aria-orientation="vertical" aria-label="Vertical scrollbar">
+        <div class="scrollbar-thumb"></div>
+      </div>
+      <div id="scrollbar-h" class="scrollbar scrollbar-h" role="scrollbar" aria-orientation="horizontal" aria-label="Horizontal scrollbar">
+        <div class="scrollbar-thumb"></div>
+      </div>
+      <div class="scrollbar-corner" aria-hidden="true"></div>
+
+      <!-- Empty / Error Overlay (rare fallback) -->
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-title">No dataset loaded</p>
+        <p class="empty-sub">Open a CSV/TSV file, drag and drop onto this window, or generate a synthetic dataset from the bottom status bar.</p>
+      </div>
+    </main>
+
+    <!-- Bottom Status Bar -->
+    <footer class="status-bar" role="status">
+      <div class="status-left">
+        <span id="status-row-count" class="status-item tabular">Ready</span>
+        <span class="status-sep" aria-hidden="true"></span>
+        <span id="status-agg-stats" class="status-item status-agg tabular"></span>
+      </div>
+      <div class="status-right">
+        <div class="status-controls" role="toolbar" aria-label="View and utility controls">
+          <div class="tb-segmented status-gen-group" role="group" aria-label="Generate synthetic dataset">
+            <button id="btn-gen-100k" class="tb-btn tb-btn-compact" type="button" title="Generate 100,000 synthetic rows across workers">100K</button>
+            <button id="btn-gen-1m" class="tb-btn tb-btn-compact" type="button" title="Generate 1,000,000 synthetic rows across workers">1M</button>
+            <button id="btn-gen-5m" class="tb-btn tb-btn-compact" type="button" title="Generate 5,000,000 synthetic rows across workers">5M</button>
+          </div>
+
+          <div class="save-split-wrap capture-split-wrap">
+            <div class="tb-segmented" role="group" aria-label="Capture selected area as image">
+              <button id="btn-capture-sel" class="tb-btn tb-btn-icon tb-btn-save-main" type="button" title="Capture selected area as PNG image (use ▴ for PNG, JPG, or Clipboard)" aria-label="Capture selected area">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M2.3 5.2C2.3 4.54 2.84 4 3.5 4H4.9L5.8 2.7H10.2L11.1 4H12.5C13.16 4 13.7 4.54 13.7 5.2V11.8C13.7 12.46 13.16 13 12.5 13H3.5C2.84 13 2.3 12.46 2.3 11.8V5.2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                  <circle cx="8" cy="8.4" r="2.3" stroke="currentColor" stroke-width="1.3"/>
+                </svg>
+              </button>
+              <button id="btn-capture-menu" class="tb-btn tb-btn-save-caret" type="button" title="Capture format: PNG, JPG, or Copy Image to Clipboard (max 20 MB)" aria-label="Choose image capture option" aria-haspopup="menu" aria-expanded="false">▴</button>
+            </div>
+            <div id="capture-format-menu" class="save-format-menu capture-format-menu" role="menu" hidden>
+              <button type="button" role="menuitem" data-capture-mode="png"><span>Capture as PNG</span><span class="ext-hint">.png</span></button>
+              <button type="button" role="menuitem" data-capture-mode="jpg"><span>Capture as JPG</span><span class="ext-hint">.jpg</span></button>
+              <button type="button" role="menuitem" data-capture-mode="clipboard"><span>Capture to Clipboard</span><span class="ext-hint">Image</span></button>
+            </div>
+          </div>
+
+          <button id="btn-toggle-mono" class="tb-btn tb-btn-compact tb-btn-mono" type="button" aria-pressed="false" title="Switch cell contents between default and monospace font (dates always use monospace)" aria-label="Toggle monospace font for cell contents">
+            <span>Mono</span>
+          </button>
+
+          <button id="btn-toggle-zebra" class="tb-btn tb-btn-icon is-active" type="button" aria-pressed="true" title="Toggle alternating row stripes" aria-label="Toggle zebra stripes">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+              <rect x="2.6" y="5.1" width="10.8" height="2.4" fill="currentColor" opacity="0.28"/>
+              <rect x="2.6" y="10" width="10.8" height="2.4" fill="currentColor" opacity="0.28"/>
+            </svg>
+          </button>
+
+          <button id="btn-theme-toggle" class="tb-btn tb-btn-icon" type="button" title="Switch light / dark theme" aria-label="Toggle color theme">
+            <svg class="icon-moon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8A5.6 5.6 0 1 0 13.2 9.8Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+            </svg>
+            <svg class="icon-sun" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.35"/>
+              <path d="M8 1.8V3.2M8 12.8V14.2M1.8 8H3.2M12.8 8H14.2M3.6 3.6L4.6 4.6M11.4 11.4L12.4 12.4M12.4 3.6L11.4 4.6M4.6 11.4L3.6 12.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <span class="status-sep" aria-hidden="true"></span>
+        <span id="status-lazy-ram" class="status-item tabular" title="JS heap resident cache vs backing file size">RAM —</span>
+        <span class="status-sep" aria-hidden="true"></span>
+        <span id="status-gpu-badge" class="status-badge tabular" title="Active GPU rendering backend and live frame rate">GPU —</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Formula Function & Arithmetic Autocomplete Popover -->
+  <div id="formula-suggest-popover" class="formula-suggest-popover" role="listbox" aria-label="Formula function suggestions" hidden>
+    <div id="formula-suggest-sig" class="formula-suggest-sig" hidden></div>
+    <div id="formula-suggest-list" class="formula-suggest-list"></div>
+    <div id="formula-suggest-footer" class="formula-suggest-footer"></div>
+  </div>
+
+  <!-- Excel AutoFilter Popover -->
+  <div id="autofilter-popover" class="popover autofilter-popover" role="dialog" aria-label="Column AutoFilter" hidden>
+    <div class="popover-header">
+      <div class="popover-title-wrap">
+        <span id="af-col-title" class="popover-title">Column</span>
+        <select id="af-col-type" class="af-type-select" title="Column field format — change if auto-detected wrong" aria-label="Column field format">
+          <option value="auto">Auto</option>
+          <option value="string">Text (Aa)</option>
+          <option value="number">Number (#)</option>
+          <option value="date">Date (D)</option>
+          <option value="boolean">Boolean (T/F)</option>
+        </select>
+      </div>
+      <button id="af-btn-close" class="icon-close-btn" type="button" aria-label="Close filter popover">×</button>
+    </div>
+
+    <div class="af-section af-sort-actions">
+      <button id="af-sort-asc" class="menu-row-btn" type="button">
+        <span class="menu-row-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><polygon points="5,1.4 9.2,8.6 0.8,8.6" fill="currentColor"/></svg></span>
+        <span id="af-sort-asc-label">Sort A → Z</span>
+      </button>
+      <button id="af-sort-desc" class="menu-row-btn" type="button">
+        <span class="menu-row-glyph" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><polygon points="0.8,1.4 9.2,1.4 5,8.6" fill="currentColor"/></svg></span>
+        <span id="af-sort-desc-label">Sort Z → A</span>
+      </button>
+      <button id="af-sort-len-asc" class="menu-row-btn" type="button">
+        <span class="menu-row-glyph" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1.5 2.8H4.8M1.5 6H7.8M1.5 9.2H10.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
+        <span id="af-sort-len-asc-label">Sort len(string) Shortest → Longest</span>
+      </button>
+      <button id="af-sort-len-desc" class="menu-row-btn" type="button">
+        <span class="menu-row-glyph" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1.5 2.8H10.8M1.5 6H7.8M1.5 9.2H4.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
+        <span id="af-sort-len-desc-label">Sort len(string) Longest → Shortest</span>
+      </button>
+      <button id="af-quick-clear" class="menu-row-btn" type="button">
+        <span class="menu-row-glyph" aria-hidden="true">×</span>
+        <span id="af-quick-clear-label">Clear filter from column</span>
+      </button>
+    </div>
+
+    <div id="af-viz-section" class="af-section af-viz-section">
+      <div class="af-section-label">Data Visualization</div>
+      <div class="af-viz-controls">
+        <select id="af-col-viz" class="form-select" aria-label="Column visualization mode">
+          <option value="none">Off</option>
+          <option value="heatmap">Color Scale (Heatmap)</option>
+          <option value="bar">Inline Bar + Value</option>
+          <option value="bar-only">Inline Bar Only</option>
+        </select>
+        <select id="af-col-viz-palette" class="form-select af-viz-palette-select" aria-label="Column visualization color palette">
+          <option value="blue">Blue</option>
+          <option value="green">Green</option>
+          <option value="orange">Orange</option>
+          <option value="red">Red</option>
+          <option value="teal">Teal</option>
+          <option value="red-green">Red → Green</option>
+          <option value="green-red">Green → Red</option>
+          <option value="blue-red">Blue → Red</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="af-viz-divider" class="af-divider"></div>
+
+    <div class="af-section">
+      <div class="af-section-label">Condition Filter</div>
+      <div class="af-condition-row">
+        <select id="af-cond-op" class="form-select" aria-label="Filter condition operator">
+          <option value="">None</option>
+          <option value="contains">Contains</option>
+          <option value="notContains">Does Not Contain</option>
+          <option value="eq">Equals</option>
+          <option value="neq">Not Equal</option>
+          <option value="starts">Starts With</option>
+          <option value="ends">Ends With</option>
+          <option value="gt">&gt; Greater Than</option>
+          <option value="gte">≥ Greater or Equal</option>
+          <option value="lt">&lt; Less Than</option>
+          <option value="lte">≤ Less or Equal</option>
+          <option value="between">Between</option>
+          <option value="empty">Is Empty</option>
+          <option value="notEmpty">Is Not Empty</option>
+        </select>
+      </div>
+      <div id="af-cond-values" class="af-condition-inputs" hidden>
+        <input id="af-cond-val1" class="form-input" type="text" placeholder="Value" spellcheck="false" autocomplete="off">
+        <input id="af-cond-val2" class="form-input" type="text" placeholder="Upper value" spellcheck="false" autocomplete="off" hidden>
+      </div>
+
+      <div id="af-cond2-wrap" class="af-clause-wrap" hidden>
+        <div class="af-cond-join-row">
+          <select id="af-cond2-join" class="form-select af-cond-join-select" aria-label="Join logic for second condition">
+            <option value="AND">AND</option>
+            <option value="OR">OR</option>
+          </select>
+          <select id="af-cond2-op" class="form-select" aria-label="Second condition operator">
+            <option value="">None</option>
+            <option value="contains">Contains</option>
+            <option value="notContains">Does Not Contain</option>
+            <option value="eq">Equals</option>
+            <option value="neq">Not Equal</option>
+            <option value="starts">Starts With</option>
+            <option value="ends">Ends With</option>
+            <option value="gt">&gt; Greater Than</option>
+            <option value="gte">≥ Greater or Equal</option>
+            <option value="lt">&lt; Less Than</option>
+            <option value="lte">≤ Less or Equal</option>
+            <option value="between">Between</option>
+            <option value="empty">Is Empty</option>
+            <option value="notEmpty">Is Not Empty</option>
+          </select>
+        </div>
+        <div id="af-cond2-values" class="af-condition-inputs" hidden>
+          <input id="af-cond2-val1" class="form-input" type="text" placeholder="Value" spellcheck="false" autocomplete="off">
+          <input id="af-cond2-val2" class="form-input" type="text" placeholder="Upper value" spellcheck="false" autocomplete="off" hidden>
+        </div>
+      </div>
+
+      <div id="af-extra-clauses" class="af-extra-clauses"></div>
+
+      <button id="af-cond-add" class="af-cond-add-btn" type="button" hidden>+ Add condition</button>
+
+      <label class="af-check-inline">
+        <input id="af-cond-case" type="checkbox">
+        <span>Match case</span>
+      </label>
+      <div class="af-cond-hint">Supports AND / OR clauses or inline e.g. Apple OR Banana</div>
+    </div>
+
+    <div class="af-divider"></div>
+
+    <div class="af-section af-values-section">
+      <div class="af-search-wrap">
+        <input id="af-value-search" class="form-input" type="search" placeholder="Search distinct values…" spellcheck="false" autocomplete="off" aria-label="Search distinct column values">
+      </div>
+      <label class="af-value-row af-select-all">
+        <input id="af-select-all" type="checkbox" checked>
+        <span class="af-value-text">(Select All)</span>
+      </label>
+      <div id="af-facets-list" class="af-facets-list" role="listbox" aria-multiselectable="true"></div>
+      <div id="af-facets-meta" class="af-facets-meta tabular"></div>
+    </div>
+
+    <div class="popover-footer">
+      <button id="af-btn-clear" class="btn-secondary" type="button">Clear Filter</button>
+      <div class="footer-right">
+        <button id="af-btn-cancel" class="btn-secondary" type="button">Cancel</button>
+        <button id="af-btn-apply" class="btn-primary" type="button">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Column Custom Sort Modal -->
+  <div id="custom-sort-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="custom-sort-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="custom-sort-title" class="modal-title">Custom Sort</h2>
+        <button id="cs-btn-close" class="icon-close-btn" type="button" aria-label="Close custom sort dialog">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">Rows are sorted sequentially across levels.<br>Empty cells always sort last.</p>
+        <div id="cs-levels" class="cs-levels"></div>
+        <button id="cs-btn-add" class="btn-secondary btn-add-level" type="button">+ Add Level</button>
+      </div>
+      <div class="modal-footer">
+        <button id="cs-btn-clear" class="btn-secondary" type="button">Clear Sort</button>
+        <div class="footer-right">
+          <button id="cs-btn-cancel" class="btn-secondary" type="button">Cancel</button>
+          <button id="cs-btn-apply" class="btn-primary" type="button">Apply Sort</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unsaved Changes Confirmation Modal -->
+  <div id="unsaved-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unsaved-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 id="unsaved-modal-title" class="modal-title">Unsaved Changes</h2>
+        <button id="um-btn-close" class="icon-close-btn" type="button" aria-label="Close unsaved changes dialog">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="um-message" class="modal-hint modal-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="um-btn-discard" class="btn-danger" type="button">Discard &amp; New</button>
+        <div class="footer-right">
+          <button id="um-btn-cancel" class="btn-secondary" type="button">Cancel</button>
+          <button id="um-btn-save" class="btn-primary" type="button">Save CSV &amp; New</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concat Columns Modal -->
+  <div id="concat-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="concat-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-sm concat-modal-dialog">
+      <div class="modal-header">
+        <h2 id="concat-modal-title" class="modal-title">Concat Columns</h2>
+        <button id="cc-btn-close" class="icon-close-btn" type="button" aria-label="Close concat columns dialog">×</button>
+      </div>
+      <div class="modal-body concat-modal-body">
+        <div id="cc-source-summary" class="concat-source-summary tabular">Columns A–B</div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">Separator</div>
+          <div id="cc-sep-presets" class="concat-preset-row" role="radiogroup" aria-label="Separator preset">
+            <button type="button" class="concat-chip" data-sep-preset="none" title="No separator">None</button>
+            <button type="button" class="concat-chip is-active" data-sep-preset="space" title="Single space">Space</button>
+            <button type="button" class="concat-chip" data-sep-preset="comma" title="Comma and space (, )">Comma (, )</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="comma-bare" title="Comma (,)">,</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="underscore" title="Underscore (_)">_</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="pipe" title="Pipe (|)">|</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="dot" title="Dot (.)">.</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="semicolon" title="Semicolon (;)">;</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="colon" title="Colon (:)">:</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="plus" title="Plus (+)">+</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="hyphen" title="Hyphen / Minus (-)">-</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="asterisk" title="Asterisk (*)">*</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="slash" title="Slash (/)">/</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="caret" title="Caret (^)">^</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="ampersand" title="Ampersand (&amp;)">&amp;</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="percent" title="Percent (%)">%</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="lt" title="Less-than (&lt;)">&lt;</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="gt" title="Greater-than (&gt;)">&gt;</button>
+            <button type="button" class="concat-chip" data-sep-preset="custom" title="Enter any custom separator string">Custom</button>
+          </div>
+          <input id="cc-sep-custom" class="form-input concat-custom-input" type="text" placeholder="Enter custom separator…" spellcheck="false" autocomplete="off" aria-label="Custom separator" hidden>
+        </div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">Output</div>
+          <div class="concat-mode-options" role="radiogroup" aria-label="Concat output mode">
+            <label class="concat-radio-row">
+              <input type="radio" name="cc-output-mode" id="cc-mode-insert" value="insert" checked>
+              <span id="cc-mode-insert-label">Insert as new column (keep originals)</span>
+            </label>
+            <label class="concat-radio-row">
+              <input type="radio" name="cc-output-mode" id="cc-mode-replace" value="replace">
+              <span id="cc-mode-replace-label">Replace selected columns</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="cc-header-group" class="concat-field-group">
+          <label class="concat-field-label" for="cc-header-input">Column Header Name</label>
+          <input id="cc-header-input" class="form-input" type="text" placeholder="Concatenated column name" spellcheck="false" autocomplete="off">
+        </div>
+
+        <div class="concat-field-group">
+          <div id="cc-preview-label" class="concat-field-label">Preview (Row 1)</div>
+          <div id="cc-preview-box" class="concat-preview-box tabular"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cc-btn-cancel" class="btn-secondary" type="button">Cancel</button>
+        <div class="footer-right">
+          <button id="cc-btn-apply" class="btn-primary" type="button">Concat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Split Column Modal -->
+  <div id="split-col-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="split-col-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-sm concat-modal-dialog">
+      <div class="modal-header">
+        <h2 id="split-col-modal-title" class="modal-title">Split Column</h2>
+        <button id="sc-btn-close" class="icon-close-btn" type="button" aria-label="Close split column dialog">×</button>
+      </div>
+      <div class="modal-body concat-modal-body">
+        <div id="sc-source-summary" class="concat-source-summary tabular">Column A</div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">Split By</div>
+          <div id="sc-split-by-presets" class="concat-preset-row" role="radiogroup" aria-label="Split method">
+            <button type="button" class="concat-chip is-active" data-split-by="separator" aria-checked="true">Separator</button>
+            <button type="button" class="concat-chip" data-split-by="firstChars" aria-checked="false">First k chars</button>
+            <button type="button" class="concat-chip" data-split-by="lastChars" aria-checked="false">Last k chars</button>
+            <button type="button" class="concat-chip" data-split-by="everyChars" aria-checked="false">Every k chars</button>
+          </div>
+        </div>
+
+        <div id="sc-sep-group" class="concat-field-group">
+          <div class="concat-field-label">Separator</div>
+          <div id="sc-sep-presets" class="concat-preset-row" role="radiogroup" aria-label="Split separator preset">
+            <button type="button" class="concat-chip" data-sep-preset="space" title="Single space">Space</button>
+            <button type="button" class="concat-chip" data-sep-preset="comma" title="Comma and space (, )">Comma (, )</button>
+            <button type="button" class="concat-chip concat-chip-sym is-active" data-sep-preset="comma-bare" title="Comma (,)">,</button>
+            <button type="button" class="concat-chip" data-sep-preset="tab" title="Tab (\t)">Tab</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="underscore" title="Underscore (_)">_</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="pipe" title="Pipe (|)">|</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="dot" title="Dot (.)">.</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="semicolon" title="Semicolon (;)">;</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="colon" title="Colon (:)">:</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="plus" title="Plus (+)">+</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="hyphen" title="Hyphen / Minus (-)">-</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="asterisk" title="Asterisk (*)">*</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="slash" title="Slash (/)">/</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="caret" title="Caret (^)">^</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="ampersand" title="Ampersand (&amp;)">&amp;</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="percent" title="Percent (%)">%</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="lt" title="Less-than (&lt;)">&lt;</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="gt" title="Greater-than (&gt;)">&gt;</button>
+            <button type="button" class="concat-chip" data-sep-preset="custom" title="Enter any custom separator string">Custom</button>
+          </div>
+          <input id="sc-sep-custom" class="form-input concat-custom-input" type="text" placeholder="Enter custom separator…" spellcheck="false" autocomplete="off" aria-label="Custom split separator" hidden>
+        </div>
+
+        <div id="sc-k-group" class="concat-field-group" hidden>
+          <label id="sc-k-label" class="concat-field-label" for="sc-char-count">Character Count (k)</label>
+          <div class="split-k-row">
+            <input id="sc-char-count" class="form-input split-k-input tabular" type="number" min="1" max="100000" step="1" value="1" aria-label="Number of characters k">
+            <div id="sc-k-presets" class="concat-preset-row" role="group" aria-label="Quick character counts">
+              <button type="button" class="concat-chip concat-chip-sym is-active" data-k-preset="1">1</button>
+              <button type="button" class="concat-chip concat-chip-sym" data-k-preset="2">2</button>
+              <button type="button" class="concat-chip concat-chip-sym" data-k-preset="3">3</button>
+              <button type="button" class="concat-chip concat-chip-sym" data-k-preset="4">4</button>
+              <button type="button" class="concat-chip concat-chip-sym" data-k-preset="5">5</button>
+              <button type="button" class="concat-chip concat-chip-sym" data-k-preset="8">8</button>
+              <button type="button" class="concat-chip concat-chip-sym" data-k-preset="10">10</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">Output</div>
+          <div class="concat-mode-options" role="radiogroup" aria-label="Split output mode">
+            <label class="concat-radio-row">
+              <input type="radio" name="sc-output-mode" id="sc-mode-insert" value="insert" checked>
+              <span id="sc-mode-insert-label">Insert as new columns (keep original)</span>
+            </label>
+            <label class="concat-radio-row">
+              <input type="radio" name="sc-output-mode" id="sc-mode-replace" value="replace">
+              <span id="sc-mode-replace-label">Replace selected column</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">Preview</div>
+          <div id="sc-preview-meta" class="split-preview-meta tabular">Scanning…</div>
+          <div id="sc-preview-box" class="split-preview-pills tabular"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="sc-btn-cancel" class="btn-secondary" type="button">Cancel</button>
+        <div class="footer-right">
+          <button id="sc-btn-apply" class="btn-primary" type="button">Split</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unique Rows Modal -->
+  <div id="dedupe-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dedupe-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-sm dedupe-modal-dialog">
+      <div class="modal-header">
+        <h2 id="dedupe-modal-title" class="modal-title">Unique Rows</h2>
+        <button id="dd-btn-close" class="icon-close-btn" type="button" aria-label="Close unique rows dialog">×</button>
+      </div>
+      <div class="modal-body concat-modal-body">
+        <div id="dd-source-summary" class="concat-source-summary tabular" hidden></div>
+        <div id="dd-scan-banner" class="dedupe-scan-banner tabular">Scanning rows…</div>
+
+        <div id="dd-scope-action-group" class="concat-field-group" hidden>
+          <div class="concat-field-label">Scope Action</div>
+          <div class="concat-mode-options" role="radiogroup" aria-label="Scoped duplicate removal action">
+            <label class="concat-radio-row">
+              <input type="radio" name="dd-scope-action" id="dd-action-compact" value="compact" checked>
+              <span id="dd-action-compact-label">Compact within selected range only (keep outside cells)</span>
+            </label>
+            <label class="concat-radio-row">
+              <input type="radio" name="dd-scope-action" id="dd-action-delete-rows" value="delete-rows">
+              <span id="dd-action-delete-rows-label">Delete entire rows in range</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="concat-field-group">
+          <div class="dedupe-col-header-row">
+            <div class="concat-field-label">Columns to Compare</div>
+            <div class="dedupe-col-actions">
+              <button id="dd-btn-select-all" class="dedupe-link-btn" type="button">Select All</button>
+              <button id="dd-btn-select-none" class="dedupe-link-btn" type="button">Deselect All</button>
+            </div>
+          </div>
+          <div id="dd-col-list" class="dedupe-col-list" role="group" aria-label="Columns to compare for duplicates"></div>
+        </div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">When Duplicates Are Found</div>
+          <div class="concat-mode-options" role="radiogroup" aria-label="Duplicate retention mode">
+            <label class="concat-radio-row">
+              <input type="radio" name="dd-keep-mode" id="dd-keep-first" value="first" checked>
+              <span>Keep first occurrence (top-most row)</span>
+            </label>
+            <label class="concat-radio-row">
+              <input type="radio" name="dd-keep-mode" id="dd-keep-last" value="last">
+              <span>Keep last occurrence (bottom-most row)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">Comparison Options</div>
+          <div class="dedupe-options-grid">
+            <label class="concat-radio-row">
+              <input type="checkbox" id="dd-opt-ci">
+              <span>Case-insensitive matching</span>
+            </label>
+            <label class="concat-radio-row">
+              <input type="checkbox" id="dd-opt-trim">
+              <span>Trim leading and trailing whitespace</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">Output</div>
+          <div class="dedupe-options-grid">
+            <label class="concat-radio-row">
+              <input type="checkbox" id="dd-opt-count-col">
+              <span>Output occurrence count as new column</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="dd-btn-cancel" class="btn-secondary" type="button">Cancel</button>
+        <div class="footer-right">
+          <button id="dd-btn-apply" class="btn-primary" type="button" disabled>Remove Duplicates</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tensor Builder (Cartesian Product) Modal -->
+  <div id="tensor-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tensor-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-sm tensor-modal-dialog">
+      <div class="modal-header">
+        <h2 id="tensor-modal-title" class="modal-title">Tensor Builder</h2>
+        <button id="tb-btn-close" class="icon-close-btn" type="button" aria-label="Close tensor builder dialog">×</button>
+      </div>
+      <div class="modal-body concat-modal-body">
+        <div id="tb-source-summary" class="concat-source-summary tabular">Range A1:D4</div>
+        <div id="tb-metrics-banner" class="tensor-metrics-banner tabular">Computing dimensions &amp; RAM estimate…</div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">Operation &amp; Axis Order</div>
+          <div id="tb-op-presets" class="concat-preset-row" role="radiogroup" aria-label="Tensor product operation">
+            <button type="button" class="concat-chip is-active" data-tensor-op="col-row" aria-checked="true" title="Top row first, then left column (e.g. 我 + 地 → 我地)">Col + Row (Top → Left)</button>
+            <button type="button" class="concat-chip" data-tensor-op="row-col" aria-checked="false" title="Left column first, then top row (e.g. 地 + 我 → 地我)">Row + Col (Left → Top)</button>
+            <button type="button" class="concat-chip" data-tensor-op="mul" aria-checked="false" title="Numeric outer product (Row × Col)">Multiply (×)</button>
+            <button type="button" class="concat-chip" data-tensor-op="add" aria-checked="false" title="Numeric outer sum (Row + Col)">Add (+)</button>
+          </div>
+        </div>
+
+        <div id="tb-sep-group" class="concat-field-group">
+          <div class="concat-field-label">Separator</div>
+          <div id="tb-sep-presets" class="concat-preset-row" role="radiogroup" aria-label="Tensor separator preset">
+            <button type="button" class="concat-chip is-active" data-sep-preset="none" title="No separator (direct concatenation)">None</button>
+            <button type="button" class="concat-chip" data-sep-preset="space" title="Single space">Space</button>
+            <button type="button" class="concat-chip" data-sep-preset="comma" title="Comma and space (, )">Comma (, )</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="comma-bare" title="Comma (,)">,</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="underscore" title="Underscore (_)">_</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="pipe" title="Pipe (|)">|</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="dot" title="Dot (.)">.</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="semicolon" title="Semicolon (;)">;</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="colon" title="Colon (:)">:</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="plus" title="Plus (+)">+</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="hyphen" title="Hyphen / Minus (-)">-</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="asterisk" title="Asterisk (*)">*</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="slash" title="Slash (/)">/</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="caret" title="Caret (^)">^</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="ampersand" title="Ampersand (&amp;)">&amp;</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="percent" title="Percent (%)">%</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="lt" title="Less-than (&lt;)">&lt;</button>
+            <button type="button" class="concat-chip concat-chip-sym" data-sep-preset="gt" title="Greater-than (&gt;)">&gt;</button>
+            <button type="button" class="concat-chip" data-sep-preset="custom" title="Enter any custom separator string">Custom</button>
+          </div>
+          <input id="tb-sep-custom" class="form-input concat-custom-input" type="text" placeholder="Enter custom separator…" spellcheck="false" autocomplete="off" aria-label="Custom tensor separator" hidden>
+        </div>
+
+        <div class="concat-field-group">
+          <div class="concat-field-label">Blank Axis Cells</div>
+          <div class="dedupe-options-grid">
+            <label id="tb-omit-sep-row" class="concat-radio-row">
+              <input type="checkbox" id="tb-omit-sep-blank" checked>
+              <span>Omit separator when one axis cell is blank</span>
+            </label>
+            <label class="concat-radio-row">
+              <input type="checkbox" id="tb-skip-blank-axis">
+              <span>Leave product blank if either axis cell is blank</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="concat-field-group">
+          <div id="tb-preview-label" class="concat-field-label">Preview</div>
+          <div id="tb-preview-wrap" class="tensor-preview-wrap tabular"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="tb-btn-cancel" class="btn-secondary" type="button">Cancel</button>
+        <div class="footer-right">
+          <button id="tb-btn-apply" class="btn-primary" type="button">Build Tensor</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit History & Real-Time Diff Modal -->
+  <div id="history-modal" class="modal-backdrop modal-backdrop-fullscreen" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-history">
+      <div class="modal-header hm-top-header">
+        <div class="hm-top-left">
+          <div class="hm-title-wrap">
+            <span class="hm-title-icon" aria-hidden="true">
+              <svg width="35" height="37" viewBox="11.1 12.4 41.8 43.8" fill="none" aria-label="Turnix (Turnix velox · Arid Puffball) - Tiny Mochi Finch-Bill Borb">
+                <g stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M 27 48.8 L 26 53.2 M 23.2 53.2 L 28.8 53.2 M 37 48.8 L 38 53.2 M 35.2 53.2 L 40.8 53.2" stroke-width="6.0" />
+                  <path d="M 32 14.5 C 39.8 14.5 45.2 19 46.8 25.5 C 49.5 29.2 50.5 33.5 50.5 38 C 50.5 45.5 43 49.8 32 49.8 C 21 49.8 13.5 45.5 13.5 38 C 13.5 33.5 14.5 29.2 17.2 25.5 C 18.8 19 24.2 14.5 32 14.5 Z" fill="#FFFFFF" stroke-width="4.2" />
+                  <path d="M 14.2 33.5 C 12.2 36.8 13.2 42 17.5 45 C 18.8 40.8 18 36.5 14.2 33.5 Z M 49.8 33.5 C 51.8 36.8 50.8 42 46.5 45 C 45.2 40.8 46 36.5 49.8 33.5 Z" fill="#FFFFFF" stroke-width="4.2" />
+                </g>
+                <path d="M 27 48.8 L 26 53.2 M 23.2 53.2 L 28.8 53.2 M 37 48.8 L 38 53.2 M 35.2 53.2 L 40.8 53.2" stroke="#D99E82" stroke-width="2.02" stroke-linecap="round" />
+                <path d="M 32 14.5 C 39.8 14.5 45.2 19 46.8 25.5 C 49.5 29.2 50.5 33.5 50.5 38 C 50.5 45.5 43 49.8 32 49.8 C 21 49.8 13.5 45.5 13.5 38 C 13.5 33.5 14.5 29.2 17.2 25.5 C 18.8 19 24.2 14.5 32 14.5 Z" fill="#D48B5C" />
+                <path d="M 21.5 34.5 C 24 31 27.8 29.8 32 29.8 C 36.2 29.8 40 31 42.5 34.5 C 44.5 40.5 40.5 47.5 32 47.5 C 23.5 47.5 19.5 40.5 21.5 34.5 Z" fill="#F7E9D7" />
+                <path d="M 14.2 33.5 C 12.2 36.8 13.2 42 17.5 45 C 18.8 40.8 18 36.5 14.2 33.5 Z M 49.8 33.5 C 51.8 36.8 50.8 42 46.5 45 C 45.2 40.8 46 36.5 49.8 33.5 Z" fill="#875135" />
+                <path d="M 32 21.2 L 36.5 25.2 L 32 29.4 L 27.5 25.2 Z" fill="#6E8296" />
+                <circle cx="24.5" cy="22.8" r="2.81" fill="#F7E9D7" />
+                <circle cx="24.5" cy="22.8" r="2.25" fill="#181412" />
+                <circle cx="23.95" cy="22.08" r="0.85" fill="#FFFFFF" />
+                <circle cx="39.5" cy="22.8" r="2.81" fill="#F7E9D7" />
+                <circle cx="39.5" cy="22.8" r="2.25" fill="#181412" />
+                <circle cx="38.95" cy="22.08" r="0.85" fill="#FFFFFF" />
+              </svg>
+            </span>
+            <h2 id="history-modal-title" class="modal-title hm-inline-title">History</h2>
+          </div>
+
+          <div class="hm-vsep" aria-hidden="true"></div>
+
+          <div class="hm-granularity-group" role="tablist" aria-label="Diff view type">
+            <button id="hm-gran-cell" class="hm-mode-btn" type="button" role="tab" aria-selected="false" title="Compare individual changed cells">Cell Diff</button>
+            <button id="hm-gran-entry" class="hm-mode-btn is-active" type="button" role="tab" aria-selected="true" title="Compare whole spreadsheet rows side by side">Entry Diff</button>
+          </div>
+
+          <div class="hm-vsep" aria-hidden="true"></div>
+
+          <div class="ribbon-group" aria-label="Undo and redo">
+            <button id="hm-btn-undo" class="tb-btn tb-btn-history is-empty" type="button" title="Undo 1 step (Ctrl+Z)" aria-label="Undo">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5L2.5 7L6 10.5M2.7 7H9.6C11.65 7 13.3 8.5 13.3 10.35C13.3 11.6 12.65 12.6 11.6 13.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="tb-count tabular"><span id="hm-undo-count">0</span><span id="hm-undo-max" class="tb-count-max">/500</span></span>
+            </button>
+            <button id="hm-btn-redo" class="tb-btn tb-btn-history is-empty" type="button" title="Redo 1 step (Ctrl+Y)" aria-label="Redo">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M10 3.5L13.5 7L10 10.5M13.3 7H6.4C4.35 7 2.7 8.5 2.7 10.35C2.7 11.6 3.35 12.6 4.4 13.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="tb-count tabular"><span id="hm-redo-count">0</span><span id="hm-redo-max" class="tb-count-max">/500</span></span>
+            </button>
+          </div>
+
+          <button id="hm-btn-jump" class="btn-primary hm-jump-btn" type="button" hidden>Restore State</button>
+        </div>
+
+        <div class="hm-top-right">
+          <span id="hm-diff-meta" class="hm-diff-meta tabular"></span>
+          <input id="hm-diff-filter" class="form-input hm-diff-filter" type="search" placeholder="Filter row, cell, or value…" spellcheck="false" autocomplete="off" aria-label="Filter diff rows">
+          <button id="hm-btn-close" class="icon-close-btn hm-close-btn" type="button" title="Close (Esc)" aria-label="Close history dialog">×</button>
+        </div>
+      </div>
+
+      <div id="hm-subtoolbar" class="hm-subtoolbar">
+        <div id="hm-sub-timeline" class="hm-sub-timeline">
+          <button id="hm-btn-toggle-timeline" class="hm-ctrl-btn is-active" type="button" aria-pressed="true" title="Show or hide the Timeline panel">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="1.8" y="2.2" width="12.4" height="11.6" rx="1.6" stroke="currentColor" stroke-width="1.3"/>
+              <path d="M5.6 2.5V13.5" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+            <span>Timeline</span>
+          </button>
+          <button id="hm-btn-float-timeline" class="hm-ctrl-btn" type="button" aria-pressed="false" title="Toggle floating overlay drawer for Timeline">Float</button>
+        </div>
+
+        <div class="hm-sub-compare">
+          <select id="hm-left-select" class="form-select hm-state-select hm-state-select-left" aria-label="Before state"></select>
+          <button id="hm-btn-swap" class="hm-ctrl-btn hm-swap-btn" type="button" title="Swap compared states" aria-label="Swap compared states">⇄</button>
+          <select id="hm-right-select" class="form-select hm-state-select hm-state-select-right" aria-label="After state"></select>
+        </div>
+      </div>
+
+      <div class="hm-body">
+        <div id="hm-split" class="hm-split">
+          <aside id="hm-timeline-pane" class="hm-timeline-pane" aria-label="Edit timeline">
+            <div id="hm-timeline-list" class="hm-timeline-list" role="listbox" aria-label="Edit history steps"></div>
+            <div id="hm-timeline-resizer" class="hm-timeline-resizer" role="separator" aria-orientation="vertical" aria-label="Resize timeline panel" title="Drag to resize timeline width"></div>
+          </aside>
+
+          <div class="hm-diff-pane">
+            <div id="hm-structural-notice" class="hm-structural-notice" hidden></div>
+
+            <!-- Cell Diff Table View -->
+            <div id="hm-cell-diff-wrap" class="hm-diff-table-wrap" hidden>
+              <table class="hm-diff-table">
+                <thead>
+                  <tr>
+                    <th class="hm-col-target">Cell</th>
+                    <th id="hm-left-col-head" class="hm-col-left">Before</th>
+                    <th id="hm-right-col-head" class="hm-col-right">After</th>
+                  </tr>
+                </thead>
+                <tbody id="hm-diff-tbody"></tbody>
+              </table>
+              <div id="hm-diff-empty" class="hm-diff-empty" hidden></div>
+            </div>
+
+            <!-- Entry Diff Horizontal Excel Sheet Split View -->
+            <div id="hm-entry-diff-wrap" class="hm-entry-excel-split">
+              <section id="hm-entry-pane-before" class="hm-entry-sheet-pane" aria-label="Before spreadsheet state">
+                <div id="hm-entry-scroll-before" class="hm-entry-sheet-scroll">
+                  <table class="hm-excel-table">
+                    <thead id="hm-entry-thead-before"></thead>
+                    <tbody id="hm-entry-tbody-before"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section id="hm-entry-pane-after" class="hm-entry-sheet-pane" aria-label="After spreadsheet state">
+                <div id="hm-entry-scroll-after" class="hm-entry-sheet-scroll">
+                  <table class="hm-excel-table">
+                    <thead id="hm-entry-thead-after"></thead>
+                    <tbody id="hm-entry-tbody-after"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <div id="hm-entry-empty" class="hm-diff-empty hm-entry-empty-overlay" hidden></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context Menu -->
+  <div id="context-menu" class="context-menu" role="menu" hidden>
+    <button type="button" role="menuitem" data-action="copy" aria-haspopup="menu" aria-expanded="false">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="5.4" y="5.2" width="8.2" height="8.6" rx="1.3" stroke="currentColor" stroke-width="1.25"/>
+        <path d="M10.6 5.2V3.5C10.6 2.78 10.02 2.2 9.3 2.2H3.7C2.98 2.2 2.4 2.78 2.4 3.5V10.3C2.4 11.02 2.98 11.6 3.7 11.6H5.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Copy</span><kbd>Ctrl+C</kbd><kbd class="cm-submenu-arrow" aria-hidden="true">›</kbd>
+    </button>
+    <button type="button" role="menuitem" data-action="cut">
+      <svg class="cm-icon" width="20" height="16" viewBox="0 0 20 16" fill="none" aria-hidden="true">
+        <circle cx="4.6" cy="5.2" r="1.6" stroke="currentColor" stroke-width="1.25"/>
+        <circle cx="4.6" cy="10.8" r="1.6" stroke="currentColor" stroke-width="1.25"/>
+        <path d="M5.4 6.58L17.3 12.2M5.4 9.42L17.3 3.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Cut</span><kbd>Ctrl+X</kbd>
+    </button>
+    <button type="button" role="menuitem" data-action="paste" aria-haspopup="menu" aria-expanded="false">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M5.6 3.3H3.8C3.03 3.3 2.4 3.93 2.4 4.7V12.6C2.4 13.37 3.03 14 3.8 14H12.2C12.97 14 13.6 13.37 13.6 12.6V4.7C13.6 3.93 12.97 3.3 12.2 3.3H10.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+        <rect x="5.6" y="1.8" width="4.8" height="2.6" rx="0.8" stroke="currentColor" stroke-width="1.25"/>
+        <path d="M5.3 7.8H10.7M5.3 10.5H9.3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      <span>Paste</span><kbd>Ctrl+V</kbd><kbd class="cm-submenu-arrow" aria-hidden="true">›</kbd>
+    </button>
+    <button type="button" role="menuitem" data-action="clear">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M9.4 2.8L13.2 6.6L6.8 13H3.8L2.2 11.4L9.4 2.8Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+        <path d="M6.4 6.2L9.8 9.6M7.2 13H13.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Clear contents</span><kbd>Del</kbd>
+    </button>
+    <button type="button" role="menuitem" data-action="change-case" aria-haspopup="menu" aria-expanded="false">
+      <svg class="cm-icon" width="20" height="16" viewBox="0 0 20 16" fill="none" aria-hidden="true">
+        <path d="M2.2 12.6L5 3.4L7.8 12.6M3.05 10.1H6.95" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M15.4 7.8C15.4 6.65 14.5 5.95 13.1 5.95C11.95 5.95 11.15 6.35 10.8 6.95M15.4 7.8V12.6M15.4 9.5H12.9C11.5 9.5 10.6 10.15 10.6 11.15C10.6 12.05 11.45 12.65 12.75 12.65C14.05 12.65 14.95 12.05 15.4 11.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Change case</span><kbd class="cm-submenu-arrow" aria-hidden="true">›</kbd>
+    </button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-action="insert-row">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2 2.5H14M8 6V14.4M3.8 10.2H12.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Insert <strong>row</strong> above</span>
+    </button>
+    <button type="button" role="menuitem" data-action="insert-col">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.5 2V14M10.2 3.8V12.2M6 8H14.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Insert <strong>column</strong> left</span>
+    </button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-action="delete-rows">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M3.2 3.2L12.8 12.8M12.8 3.2L3.2 12.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Delete <strong>row</strong>(s)</span>
+    </button>
+    <button type="button" role="menuitem" data-action="delete-col">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M3.2 3.2L12.8 12.8M12.8 3.2L3.2 12.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Delete <strong>column</strong></span>
+    </button>
+    <button type="button" role="menuitem" data-action="dedupe-rows">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M13.5 14.5C13.7 10.4 12.4 7.1 10.4 5.4L11.2 2.6L8.6 4.5L1.4 1.2L6.1 6.1L2.5 8.8C1.9 9.3 2.2 10.5 3.2 10.7L7.4 10.1L6.6 14.5Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="7.4" cy="7.4" r="0.72" fill="currentColor"/>
+      </svg>
+      <span>Unique <strong>rows</strong>…</span>
+    </button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-action="split-col" hidden>
+      <svg class="cm-icon cm-icon-wide" width="24" height="16" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+        <path d="M0.9 12.8L3.45 3.2L6 12.8M1.65 10.1H5.25" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 2.2V4.7M12 6.7V9.3M12 11.3V13.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M18.2 3.2H20.9C22.15 3.2 22.9 4 22.9 5.5C22.9 6.9 22.1 7.8 20.9 7.8C22.3 7.8 23.2 8.7 23.2 10.3C23.2 11.9 22.3 12.8 20.9 12.8H18.2V3.2ZM18.2 7.8H20.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Split <strong>column</strong>…</span>
+    </button>
+    <button type="button" role="menuitem" data-action="concat-cols" hidden>
+      <svg class="cm-icon cm-icon-wide" width="24" height="16" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+        <path d="M0.9 12.8L3.45 3.2L6 12.8M1.65 10.1H5.25" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 4V12M8 8H16" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M18.2 3.2H20.9C22.15 3.2 22.9 4 22.9 5.5C22.9 6.9 22.1 7.8 20.9 7.8C22.3 7.8 23.2 8.7 23.2 10.3C23.2 11.9 22.3 12.8 20.9 12.8H18.2V3.2ZM18.2 7.8H20.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Concat <strong>columns</strong>…</span>
+    </button>
+    <button type="button" role="menuitem" data-action="build-tensor" hidden>
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M4.05 4.05L11.95 11.95M11.95 4.05L4.05 11.95" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      <span>Build tensor…</span>
+    </button>
+    <button type="button" role="menuitem" data-action="toggle-header-row">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"></svg>
+      <span>Treat Header as Data <strong>Row</strong> 1 (Headerless)</span>
+    </button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-action="sort-asc">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 2.7L13.6 12.6H2.4L8 2.7Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+      </svg>
+      <span>Sort Ascending</span>
+    </button>
+    <button type="button" role="menuitem" data-action="sort-desc">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 13.3L13.6 3.4H2.4L8 13.3Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+      </svg>
+      <span>Sort Descending</span>
+    </button>
+    <button type="button" role="menuitem" data-action="sort-len-asc">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.5 4.2H6.5M2.5 8H10M2.5 11.8H13.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      <span>Sort len(string) Ascending</span>
+    </button>
+    <button type="button" role="menuitem" data-action="sort-len-desc">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.5 4.2H13.5M2.5 8H10M2.5 11.8H6.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      <span>Sort len(string) Descending</span>
+    </button>
+    <button type="button" role="menuitem" data-action="autofit-col">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M1.8 8H14.2M5 4.8L1.8 8L5 11.2M11 4.8L14.2 8L11 11.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Auto-fit <strong>column</strong> width</span>
+    </button>
+    <button type="button" role="menuitem" data-action="rename-col">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 2.1V13.9M4.9 2.1H11.1M4.9 13.9H11.1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Rename <strong>column</strong></span>
+    </button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-action="capture-png">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2 5.4C2 4.63 2.63 4 3.4 4H4.9L5.9 2.6H10.1L11.1 4H12.6C13.37 4 14 4.63 14 5.4V11.8C14 12.57 13.37 13.2 12.6 13.2H3.4C2.63 13.2 2 12.57 2 11.8V5.4Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+        <circle cx="8" cy="8.5" r="2.25" stroke="currentColor" stroke-width="1.25"/>
+      </svg>
+      <span>Capture Selection <strong>PNG</strong></span>
+    </button>
+    <button type="button" role="menuitem" data-action="capture-jpg">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2 5.4C2 4.63 2.63 4 3.4 4H4.9L5.9 2.6H10.1L11.1 4H12.6C13.37 4 14 4.63 14 5.4V11.8C14 12.57 13.37 13.2 12.6 13.2H3.4C2.63 13.2 2 12.57 2 11.8V5.4Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+        <circle cx="8" cy="8.5" r="2.25" stroke="currentColor" stroke-width="1.25"/>
+      </svg>
+      <span>Capture Selection <strong>JPG</strong></span>
+    </button>
+    <button type="button" role="menuitem" data-action="capture-clipboard">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2 5.4C2 4.63 2.63 4 3.4 4H4.9L5.9 2.6H10.1L11.1 4H12.6C13.37 4 14 4.63 14 5.4V11.8C14 12.57 13.37 13.2 12.6 13.2H3.4C2.63 13.2 2 12.57 2 11.8V5.4Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+        <circle cx="8" cy="8.5" r="2.25" stroke="currentColor" stroke-width="1.25"/>
+      </svg>
+      <span>Capture Selection to Clipboard</span>
+    </button>
+  </div>
+
+  <!-- Change Case Submenu -->
+  <div id="case-submenu" class="context-submenu" role="menu" aria-label="Change text case" hidden>
+    <button type="button" role="menuitem" data-case-mode="lower"><span>lowercase</span><span class="case-sample">abc def</span></button>
+    <button type="button" role="menuitem" data-case-mode="upper"><span>UPPERCASE</span><span class="case-sample">ABC DEF</span></button>
+    <button type="button" role="menuitem" data-case-mode="title"><span>Title Case</span><span class="case-sample">Abc Def</span></button>
+    <button type="button" role="menuitem" data-case-mode="sentence"><span>Sentence case</span><span class="case-sample">Abc def</span></button>
+    <button type="button" role="menuitem" data-case-mode="camel"><span>camelCase</span><span class="case-sample">abcDef</span></button>
+    <button type="button" role="menuitem" data-case-mode="pascal"><span>PascalCase</span><span class="case-sample">AbcDef</span></button>
+    <button type="button" role="menuitem" data-case-mode="snake"><span>snake_case</span><span class="case-sample">abc_def</span></button>
+    <button type="button" role="menuitem" data-case-mode="kebab"><span>kebab-case</span><span class="case-sample">abc-def</span></button>
+  </div>
+
+  <!-- Copy As Hover Submenu -->
+  <div id="copy-submenu" class="context-submenu copy-submenu" role="menu" aria-label="Copy as" hidden>
+    <button type="button" role="menuitem" data-copy-format="csv">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="5.4" y="5.2" width="8.2" height="8.6" rx="1.3" stroke="currentColor" stroke-width="1.25"/>
+        <path d="M10.6 5.2V3.5C10.6 2.78 10.02 2.2 9.3 2.2H3.7C2.98 2.2 2.4 2.78 2.4 3.5V10.3C2.4 11.02 2.98 11.6 3.7 11.6H5.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Copy <strong>CSV</strong></span>
+    </button>
+    <button type="button" role="menuitem" data-copy-format="tsv">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="5.4" y="5.2" width="8.2" height="8.6" rx="1.3" stroke="currentColor" stroke-width="1.25"/>
+        <path d="M10.6 5.2V3.5C10.6 2.78 10.02 2.2 9.3 2.2H3.7C2.98 2.2 2.4 2.78 2.4 3.5V10.3C2.4 11.02 2.98 11.6 3.7 11.6H5.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Copy <strong>TSV</strong></span>
+    </button>
+    <button type="button" role="menuitem" data-copy-format="markdown">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="5.4" y="5.2" width="8.2" height="8.6" rx="1.3" stroke="currentColor" stroke-width="1.25"/>
+        <path d="M10.6 5.2V3.5C10.6 2.78 10.02 2.2 9.3 2.2H3.7C2.98 2.2 2.4 2.78 2.4 3.5V10.3C2.4 11.02 2.98 11.6 3.7 11.6H5.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Copy <strong>Markdown</strong></span>
+    </button>
+    <button type="button" role="menuitem" data-copy-format="html">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="5.4" y="5.2" width="8.2" height="8.6" rx="1.3" stroke="currentColor" stroke-width="1.25"/>
+        <path d="M10.6 5.2V3.5C10.6 2.78 10.02 2.2 9.3 2.2H3.7C2.98 2.2 2.4 2.78 2.4 3.5V10.3C2.4 11.02 2.98 11.6 3.7 11.6H5.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      <span>Copy <strong>HTML</strong></span>
+    </button>
+  </div>
+
+  <!-- Paste As Hover Submenu (Paste Transpose + 1D Stretch Row / Column + Z / N Layout Direction Arrows + Auto-Skip Blanks) -->
+  <div id="paste-submenu" class="context-submenu paste-submenu" role="menu" aria-label="Paste as" hidden>
+    <button type="button" role="menuitem" data-paste-stretch="transpose" title="Swap rows and columns (R×C → C×R)">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M3.2 12.8L12.8 3.2M9 3.2H12.8V7M7 12.8H3.2V9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Paste transpose</span>
+      <span class="case-sample" data-ps-badge="transpose">C×R</span>
+    </button>
+    <div class="menu-sep"></div>
+    <label class="paste-submenu-toggle">
+      <input type="checkbox" id="ps-skip-blanks" checked>
+      <span>Skip blank cells</span>
+    </label>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-paste-stretch="row-major-row" title="Z-order (read row by row) → paste into a single row">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.8 2.8H12.6L3.2 12H13.2M10.9 9.8L13.2 12L10.9 14.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Paste as <strong>row</strong> (→)</span>
+      <span class="case-sample" data-ps-badge="row-major-row">1×N</span>
+    </button>
+    <button type="button" role="menuitem" data-paste-stretch="row-major-col" title="Z-order (read row by row) → paste into a single column">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.8 2.8H12.6L3.2 12H13.2M10.9 9.8L13.2 12L10.9 14.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Paste as <strong>column</strong> (↓)</span>
+      <span class="case-sample" data-ps-badge="row-major-col">N×1</span>
+    </button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-paste-stretch="col-major-row" title="N-order (read column by column) → paste into a single row">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.8 2.8V12.6L12 3.2V13.2M9.8 10.9L12 13.2L14.2 10.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Paste as <strong>row</strong> (→)</span>
+      <span class="case-sample" data-ps-badge="col-major-row">1×N</span>
+    </button>
+    <button type="button" role="menuitem" data-paste-stretch="col-major-col" title="N-order (read column by column) → paste into a single column">
+      <svg class="cm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.8 2.8V12.6L12 3.2V13.2M9.8 10.9L12 13.2L14.2 10.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Paste as <strong>column</strong> (↓)</span>
+      <span class="case-sample" data-ps-badge="col-major-col">N×1</span>
+    </button>
+  </div>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay" hidden>
+    <div class="drop-card">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 4V15M12 15L7.5 10.5M12 15L16.5 10.5M4 17.5V18.5C4 19.6 4.9 20.5 6 20.5H18C19.1 20.5 20 19.6 20 18.5V17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="drop-title">Drop CSV, TSV, or Markdown table to open</div>
+      <div class="drop-sub">Streams only visible slices — zero full-file RAM load</div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
