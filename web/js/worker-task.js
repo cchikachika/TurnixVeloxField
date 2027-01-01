@@ -2565,6 +2565,89 @@ async function handleScanColumnSplitParts(msg) {
   return { result: { maxParts, rowsWithSep, physFormulas: null }, transfer: [] };
 }
 
+async function handleScanPhysFormulas(msg) {
+  const {
+    source,
+    pageOffsets,
+    basePageIdx = 0,
+    pageSize,
+    totalPhysicalRows,
+    startRow,
+    endRow,
+    delimByte,
+    colMapping,
+    targetCols,
+    deletedRows,
+    cellOverrides
+  } = msg;
+
+  const pageOffsetsView = pageOffsets instanceof Float64Array ? pageOffsets : new Float64Array(pageOffsets);
+  const { deletedSet, editMap } = buildOverlayMaps(deletedRows, cellOverrides);
+  const clearedLookup = buildClearedBitmapLookup(msg.clearedColBitmaps, colMapping ? colMapping.length : 0);
+  const physFormulaColOps = Array.isArray(msg.physFormulaColOps) && msg.physFormulaColOps.length > 0
+    ? msg.physFormulaColOps
+    : null;
+  const colConcatSpecs = Array.isArray(msg.colConcatSpecs) ? msg.colConcatSpecs : null;
+  const colFormulaFlags = msg.colFormulaFlags || null;
+  const colConcatFormulaBaseOpIds = msg.colConcatFormulaBaseOpIds || null;
+
+  const cols = Array.isArray(targetCols)
+    ? targetCols.filter((lc) => isColFormulaEnabled(colFormulaFlags, lc))
+    : [];
+  if (cols.length === 0) {
+    return { result: { physFormulas: null }, transfer: [] };
+  }
+
+  let maxSpanCols = 1;
+  for (let i = 0; i < cols.length; i++) {
+    const lc = cols[i];
+    const oc = colMapping[lc] ?? -1;
+    const cs = colConcatSpecs && colConcatSpecs[lc] ? colConcatSpecs[lc] : null;
+    const need = Math.max(oc + 1, cs ? maxOrigColInConcatSpec(cs) + 1 : 0);
+    if (need > maxSpanCols) maxSpanCols = need;
+  }
+  const starts = new Int32Array(maxSpanCols);
+  const ends = new Int32Array(maxSpanCols);
+  const flags = new Uint8Array(maxSpanCols);
+  let physFormulas = null;
+
+  const visitRow = (rowId, buf, recStart, recEnd) => {
+    if (deletedSet && deletedSet.has(rowId)) return;
+    const rowEdits = editMap ? editMap.get(rowId) : null;
+    let needScan = false;
+    for (let i = 0; i < cols.length; i++) {
+      const lc = cols[i];
+      if (rowEdits && rowEdits.has(lc)) continue;
+      if (clearedLookup && isBitmapCleared(clearedLookup, lc, rowId)) continue;
+      needScan = true;
+      break;
+    }
+    if (!needScan) return;
+
+    const fieldCount = scanRecordFieldSpans(buf, recStart, recEnd, delimByte, starts, ends, flags);
+    for (let i = 0; i < cols.length; i++) {
+      const lc = cols[i];
+      if (rowEdits && rowEdits.has(lc)) continue;
+      if (clearedLookup && isBitmapCleared(clearedLookup, lc, rowId)) continue;
+      const cs = colConcatSpecs && colConcatSpecs[lc] ? colConcatSpecs[lc] : null;
+      if (cs) {
+        const cv = evalWorkerConcatSpec(cs, rowId, buf, starts, ends, flags, fieldCount);
+        const nextPf = tryRecordConcatFormula(physFormulas, rowId, lc, cv, physFormulaColOps, colConcatFormulaBaseOpIds);
+        if (nextPf) physFormulas = nextPf;
+      } else {
+        const oc = colMapping[lc];
+        if (oc >= 0 && oc < fieldCount && hasRawFormulaBytes(buf, starts[oc], ends[oc])) {
+          const nextPf = tryRecordPhysFormula(physFormulas, rowId, lc, buf, starts[oc], ends[oc], (flags[oc] & 1) !== 0, physFormulaColOps);
+          if (nextPf) physFormulas = nextPf;
+        }
+      }
+    }
+  };
+
+  await forEachPhysicalRowBatch(source, pageOffsetsView, basePageIdx, pageSize, totalPhysicalRows, startRow, endRow, null, visitRow, delimByte);
+  return { result: { physFormulas }, transfer: [] };
+}
+
 async function handleHashRowsForDedupe(msg) {
   const {
     source,
@@ -2833,6 +2916,9 @@ self.onmessage = async (event) => {
         break;
       case 'scanColumnSplitParts':
         out = await handleScanColumnSplitParts(msg);
+        break;
+      case 'scanPhysFormulas':
+        out = await handleScanPhysFormulas(msg);
         break;
       case 'hashRowsForDedupe':
         out = await handleHashRowsForDedupe(msg);

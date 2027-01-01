@@ -1,17 +1,17 @@
 # Edge-Case & IO Audit Catalog
 
-This document catalogs all **381** reproduction-backed edge-case and file IO bugs fixed in TurnixVeloxField, the Safe Always-Save-As persistence policy, the preserved design invariants, and the standalone regression test suite. Entries are grouped strictly by technical domain and subsystem.
+This document catalogs all **382** reproduction-backed edge-case and file IO bugs fixed in TurnixVeloxField, the Safe Always-Save-As persistence policy, the preserved design invariants, and the standalone regression test suite. Entries are grouped strictly by technical domain and subsystem.
 
 ## 1. Domain Summary
 
 | Domain | Source Files | Subsystems Covered | Bugs Fixed |
 | --- | --- | --- | ---: |
 | 1. CSV Parser, Exact Math, Sort Comparators & Formula Engine | `web/js/csv-slice-parser.js` | Quoted field spans, 8 MB truncation & UTF-8 byte matching, inline `OR`/`AND` & date/boolean filters, NFD case transforms, exact decimal/BigInt comparators, formula evaluator & reference transformers | 75 |
-| 2. Lazy Paged Store, Worker Parity, History Diff & Undo | `web/js/lazy-store.js`, `web/js/worker-task.js` | 20 MB LRU page cache, virtual tail & sparse bitmaps, multi-worker sort/merge/facets/dedupe/split, physical & `concatSpec` formula lineage, cold-page deps, formula auto-type, atomic undo & Myers/Mode-A/B history diff | 137 |
+| 2. Lazy Paged Store, Worker Parity, History Diff & Undo | `web/js/lazy-store.js`, `web/js/worker-task.js` | 20 MB LRU page cache, virtual tail & sparse bitmaps, multi-worker sort/merge/facets/dedupe/split, physical & `concatSpec` formula lineage, cold-page deps, formula auto-type, atomic undo & Myers/Mode-A/B history diff | 138 |
 | 3. File IO, Format Round-Trips, Encoding, Rollback & Blob Pinning | `web/js/lazy-store.js`, `web/js/app.js` | CSV/TSV/Markdown import/export & escaping, encoding auto-detection & chunk straddles, binary guards, late-rejected session rollback & concurrent open races, `>64 MB` live-file pinning, Save dirty-state | 48 |
 | 4. Application UI State, Smart Clipboard, Interactive Tools & Modals | `web/js/app.js`, `web/css/styles.css`, `web/index.html` | Dataset lifecycle, inline/header/formula-bar editors, IME & popovers, smart clipboard & HTML/MD reconciliation, copy/cut formula relocation, stretch/transpose paste, autofill, BigInt Tensor Builder, AutoFilter, search, sort, selection capture & history diff UI | 91 |
 | 5. WebGPU Compute Sort, GPU Renderer, Glyph Atlas, Standalone Build & Air-Gap Security | `web/js/gpu-compute.js`, `web/js/gpu-renderer.js`, `web/js/glyph-atlas.js`, `scripts/build-standalone.mjs`, `web/js/app.js` | WGSL bitonic sort compilation & key extraction, WebGL2/WebGPU/Canvas2D renderer & `±1e308` viz, grapheme/CJK glyph atlas & eviction, bundler escaping, strict CSP, network lockdown & XSS/prototype-pollution guards | 30 |
-| **Total** | | | **381** |
+| **Total** | | | **382** |
 
 ### Preserved Design Invariants
 
@@ -39,7 +39,7 @@ To prevent accidental destructive overwrites of opened source files, silent in-p
 - `state.activeFileHandle` and `store._fileHandle` are not overwritten by the Save As target handle.
 - Cross-format saves preserve `dirty === true` (see Bug 260).
 
-## 3. Fixed Edge-Case Bugs by Domain (1-381)
+## 3. Fixed Edge-Case Bugs by Domain (1-382)
 
 ### 3.1 CSV Parser, Exact Math, Sort Comparators & Formula Engine (`web/js/csv-slice-parser.js` — Bugs 1-75)
 
@@ -351,7 +351,7 @@ To prevent accidental destructive overwrites of opened source files, silent in-p
     - *Root cause & trigger:* `parseFloat(sMant.toPrecision(15))` ran after normalization, rounding values just below `10` up to `10`.
     - *Fix:* Re-normalized `mantCleaned >= 10` (`mantCleaned /= 10; sExp++;`) before checking `sExp <= 400`.
 
-### 3.2 Lazy Paged Store, Worker Parity, History Diff & Undo (`web/js/lazy-store.js`, `web/js/worker-task.js` — Bugs 76-212)
+### 3.2 Lazy Paged Store, Worker Parity, History Diff & Undo (`web/js/lazy-store.js`, `web/js/worker-task.js` — Bugs 76-212, 382)
 
 #### Two-Tier 20 MB LRU Page Cache, Virtual Tail & Sparse Bitmap Overlays
 
@@ -910,6 +910,10 @@ To prevent accidental destructive overwrites of opened source files, silent in-p
 212. **[High] `removeDuplicateRows({ outputCountCol: true })` evicted its own `deleteViewRows` undo entry on `>200k` rows (`web/js/lazy-store.js`)**
      - *Root cause & trigger:* On 205,000 rows with 204,000 duplicates, pushing the subsequent `insertColumn` entry triggered `MAX_UNDO_CHANGES` (200,000) eviction of the preceding `deleteViewRows` entry before compound assembly ran, permanently losing 204,000 rows on single `undo()`.
      - *Fix:* Added `_compoundUndoGuardRev` exempting in-progress compound sub-entries (`id >= _compoundUndoGuardRev`) from stack/change eviction until compound finalization.
+
+382. **[Medium] Whole-column `splitColumn` and `concatColumns` bypassed formula evaluation on unedited physical formula cells (`web/js/lazy-store.js`, `web/js/worker-task.js`)**
+     - *Root cause & trigger:* In whole-column mode on formula-enabled columns (`number`, `date`, `boolean`), `sparseRowIds` collected only `_cellEdits`, `_insertedRows`, and blank-sheet tail rows, leaving unedited physical `=formula` rows to fall through to `evalLazyConcatSpec` on raw unevaluated/unshifted CSV text instead of the evaluated value displayed in the grid.
+     - *Fix:* Passed `preEvalFormulas` from `scanColumnSplitParts` (`includePreEval: true`) into whole-column `splitColumn`, added `handleScanPhysFormulas` / `_scanPhysicalFormulasInCols` for whole-column `concatColumns` (merging loaded `tempPages`), tightened whitespace-only `=` guards, and preserved raw input splitting/concatenation for plain-text (`[T]`, `type === 'string'`) columns.
 
 ### 3.3 File IO, Format Round-Trips, Encoding, Rollback & Blob Pinning (`web/js/lazy-store.js`, `web/js/app.js` — Bugs 213-260)
 
@@ -1619,11 +1623,11 @@ To prevent accidental destructive overwrites of opened source files, silent in-p
 
 ## 4. Regression & Verification Suite
 
-Targeted edge-case regression checks and Safe Always-Save-As behavior are encoded in the zero-dependency portable test script `scripts/verify-regressions.mjs` (37 test groups; no external npm packages, no hardcoded local paths):
+Targeted edge-case regression checks and Safe Always-Save-As behavior are encoded in the zero-dependency portable test script `scripts/verify-regressions.mjs` (39 test groups; no external npm packages, no hardcoded local paths):
 
 ```sh
-node scripts/verify-regressions.mjs --unit-only   # 23 unit/store/IO/renderer/atlas/build groups (no Chrome)
-node scripts/verify-e2e.mjs                       # 17 E2E/benchmark steps + chains all 37 regression groups
+node scripts/verify-regressions.mjs --unit-only   # 24 unit/store/IO/renderer/atlas/build groups (no Chrome)
+node scripts/verify-e2e.mjs                       # 17 E2E/benchmark steps + chains all 39 regression groups
 node scripts/verify-e2e.mjs --e2e-only            # 17 E2E/benchmark steps only (or SKIP_REGRESSIONS=1)
 ```
 
@@ -1637,6 +1641,6 @@ Optional overrides: `--bundle <path>` (for `verify-regressions.mjs`), `VELOX_URL
 
 ### Verified Suite Baseline
 
-- `node scripts/verify-regressions.mjs --unit-only` — **23 passed, 0 failed**
-- `node scripts/verify-e2e.mjs` — **17/17 E2E PASS** (`exceptions=0`, `consoleErrors=0`, `logErrors=0`, `externalRequests=0`, `warnings=0`) + chained `scripts/verify-regressions.mjs` — **37 passed, 0 failed**
-- `TurnixVeloxField.html` and `docs/app.html` — `2,268,381` bytes each, byte-identical, `Syntax check: OK`, `Air-Gap Gate: PASS`
+- `node scripts/verify-regressions.mjs --unit-only` — **24 passed, 0 failed**
+- `node scripts/verify-e2e.mjs` — **17/17 E2E PASS** (`exceptions=0`, `consoleErrors=0`, `logErrors=0`, `externalRequests=0`, `warnings=0`) + chained `scripts/verify-regressions.mjs` — **39 passed, 0 failed**
+- `TurnixVeloxField.html` and `docs/app.html` — `2,281,695` bytes each, byte-identical, `Syntax check: OK`, `Air-Gap Gate: PASS`

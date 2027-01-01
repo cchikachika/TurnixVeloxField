@@ -575,6 +575,107 @@ try {
     });
   });
 
+  await test('Store: whole-column splitColumn and concatColumns follow evaluated vs plain-text raw formula state', async () => {
+    // 1. splitColumn on formula-enabled (number) column uses evaluated value (insert & replace, undo/redo, export)
+    {
+      const s = new LazyCsvStore({ workerCount: 2, pageSize: 16 });
+      await openCsvStore(s, 'num\n10\n=25/2\n', 'split_eval.csv');
+      assert.equal(s.getColumnTypes()[0], 'number');
+      assert.deepEqual(await s.splitColumn(0, { separator: '/', wholeCol: true }), { splitCount: 0, noMatch: true });
+
+      const insRes = await s.splitColumn(0, { separator: '.', replaceSource: false, wholeCol: true });
+      assert.deepEqual(insRes, { atCol: 1, splitCount: 2, mode: 'insert', splitMode: 'separator' });
+      assert.deepEqual(await s.readRangeCells(0, 1, 1, 2), [['10', ''], ['12', '5']]);
+      const csvIns = await (await s.exportCsv()).blob.text();
+      assert.equal(csvIns, 'num,num 1,num 2\n10,10,\n=25/2,12,5\n');
+
+      s.undo();
+      assert.equal(s.getDataColCount(), 1);
+      assert.deepEqual(await s.readRangeCells(0, 0, 1, 0), [['10'], ['12.5']]);
+      s.redo();
+      assert.deepEqual(await s.readRangeCells(0, 1, 1, 2), [['10', ''], ['12', '5']]);
+      s.undo();
+
+      const repRes = await s.splitColumn(0, { separator: '.', replaceSource: true, wholeCol: true });
+      assert.deepEqual(repRes, { atCol: 0, splitCount: 2, mode: 'replace' });
+      assert.deepEqual(await s.readRangeCells(0, 0, 1, 1), [['10', ''], ['12', '5']]);
+      assert.equal(await (await s.exportCsv()).blob.text(), 'num 1,num 2\n10,\n12,5\n');
+      s._pool.terminate();
+    }
+
+    // 2. splitColumn shadows partSpec cleanly for empty remainder / non-matching evaluated formula row
+    {
+      const s = new LazyCsvStore({ workerCount: 2, pageSize: 16 });
+      await openCsvStore(s, 'num\n10.5\n=5+5\n', 'split_shadow.csv');
+      assert.equal(s.getColumnTypes()[0], 'number');
+      await s.splitColumn(0, { separator: '.', replaceSource: false, wholeCol: true });
+      assert.deepEqual(await s.readRangeCells(0, 1, 1, 2), [['10', '5'], ['10', '']]);
+      assert.equal(await (await s.exportCsv()).blob.text(), 'num,num 1,num 2\n10.5,10,5\n=5+5,10,\n');
+      s._pool.terminate();
+    }
+
+    // 3. splitColumn on shifted physical formula (insertColumn(0) shifts =A1*2.5 -> =B1*2.5)
+    {
+      const s = new LazyCsvStore({ workerCount: 2, pageSize: 16 });
+      await openCsvStore(s, 'num\n5\n=A1*2.5\n', 'split_shift.csv');
+      s.insertColumn(0, 'lead');
+      assert.equal(s.getRawCell(1, 1), '=B1*2.5');
+      assert.equal(s.getCell(1, 1), '12.5');
+      await s.splitColumn(1, { separator: '.', replaceSource: false, wholeCol: true });
+      assert.deepEqual(await s.readRangeCells(0, 2, 1, 3), [['5', ''], ['12', '5']]);
+      s._pool.terminate();
+    }
+
+    // 4. splitColumn on plain-text ([T]) column splits raw unevaluated input
+    {
+      const s = new LazyCsvStore({ workerCount: 2, pageSize: 16 });
+      await openCsvStore(s, 'num\n10\n=25/2\n', 'split_text.csv');
+      await s.setColumnType(0, 'string');
+      assert.deepEqual(await s.splitColumn(0, { separator: '.', wholeCol: true }), { splitCount: 0, noMatch: true });
+      await s.splitColumn(0, { separator: '/', replaceSource: false, wholeCol: true });
+      assert.deepEqual(await s.readRangeCells(0, 1, 1, 2), [['10', ''], ['=25', '2']]);
+      s._pool.terminate();
+    }
+
+    // 5. splitColumn on formula error evaluation (#DIV/0!) and whitespace-only '=' raw cell
+    {
+      const s = new LazyCsvStore({ workerCount: 2, pageSize: 16 });
+      await openCsvStore(s, 'num\n10\n=1/0\n"=   "\n', 'split_err_ws.csv');
+      await s.setColumnType(0, 'number');
+      await s.splitColumn(0, { separator: '/', replaceSource: false, wholeCol: true });
+      assert.deepEqual(await s.readRangeCells(0, 1, 2, 2), [['10', ''], ['#DIV', '0!'], ['=   ', '']]);
+      s._pool.terminate();
+    }
+
+    // 6. concatColumns mixes formula-enabled evaluated col + plain-text raw col, with insertColumn shift + undo/redo + export
+    {
+      const s = new LazyCsvStore({ workerCount: 2, pageSize: 16 });
+      await openCsvStore(s, 'num,txt\n5,ok\n=A1*2.5,=raw\n', 'concat_mix.csv');
+      assert.deepEqual(s.getColumnTypes().slice(0, 2), ['number', 'string']);
+      s.insertColumn(0, 'lead');
+      const res = await s.concatColumns(1, 2, { separator: '|', headerName: 'joined', replaceSource: false, wholeCol: true });
+      assert.equal(res.atCol, 3);
+      assert.deepEqual(await s.readRangeCells(0, 3, 1, 3), [['5|ok'], ['12.5|=raw']]);
+      assert.equal(await (await s.exportCsv()).blob.text(), 'lead,num,txt,joined\n,5,ok,5|ok\n,=B1*2.5,=raw,12.5|=raw\n');
+      s.undo();
+      assert.equal(s.getDataColCount(), 3);
+      s.redo();
+      assert.deepEqual(await s.readRangeCells(0, 3, 1, 3), [['5|ok'], ['12.5|=raw']]);
+      s._pool.terminate();
+    }
+
+    // 7. concatColumns on plain-text ([T]) columns concatenates raw unevaluated formula strings
+    {
+      const s = new LazyCsvStore({ workerCount: 2, pageSize: 16 });
+      await openCsvStore(s, 'num,txt\n5,ok\n=25/2,=raw\n', 'concat_raw.csv');
+      await s.setColumnType(0, 'string');
+      await s.concatColumns(0, 1, { separator: '|', headerName: 'joined', replaceSource: false, wholeCol: true });
+      assert.deepEqual(await s.readRangeCells(0, 2, 1, 2), [['5|ok'], ['=25/2|=raw']]);
+      assert.equal(await (await s.exportCsv()).blob.text(), 'num,txt,joined\n5,ok,5|ok\n=25/2,=raw,=25/2|=raw\n');
+      s._pool.terminate();
+    }
+  });
+
   await test('Store: compound undo remains atomic under 500-step and 200k-change eviction', async () => {
     // 1. setHasHeader(true) at 500-step cap
     {
@@ -2052,6 +2153,95 @@ out.textContent += '\\nDONE';
           assert.deepEqual(res.callOrder, ['picker', 'pin', 'createWritable']);
           assert.equal(res.dirtyHandlelessCrossFmt, true);
           assert.equal(res.dirtyBlankCrossFmt, true);
+        });
+
+        await test('App UI (CDP): real Web Workers split and concat physical formula cells based on evaluated vs plain-text state', async () => {
+          const res = await evalJs(`(async () => {
+            const app = window.__veloxApp;
+            const s = app.store;
+
+            // 1. Formula-enabled (number) column: split on evaluated value (including insertColumn shift)
+            const rows1 = ['num,txt'];
+            for (let r = 0; r < 32; r++) {
+              rows1.push(r === 0 ? '5,ok' : (r % 2 === 1 ? '=A1*2.5,=raw' : '=5+5,even'));
+            }
+            await app.openLocalFile(new File([rows1.join('\\n') + '\\n'], 'eval_split.csv', { type: 'text/csv' }), null);
+            await s._indexingPromise;
+            s.insertColumn(0, 'lead');
+            s._pageCache.clear();
+            const splitNoMatch = await s.splitColumn(1, { separator: '*', wholeCol: true });
+            const splitOk = await s.splitColumn(1, { separator: '.', replaceSource: false, wholeCol: true });
+            const splitCells = await s.readRangeCells(0, 2, 3, 3);
+            const splitExport = await (await s.exportCsv()).blob.text();
+
+            // 2. Plain-text ([T]) column: split on raw unevaluated input
+            await app.openLocalFile(new File([rows1.join('\\n') + '\\n'], 'raw_split.csv', { type: 'text/csv' }), null);
+            await s._indexingPromise;
+            await s.setColumnType(0, 'string');
+            s._pageCache.clear();
+            const rawNoMatch = await s.splitColumn(0, { separator: '9', wholeCol: true });
+            const rawSplitDot = await s.splitColumn(0, { separator: '.', replaceSource: false, wholeCol: true });
+            const rawSplitDotCells = await s.readRangeCells(0, 1, 2, 2);
+            s.undo();
+            const rawSplitOk = await s.splitColumn(0, { separator: '*', replaceSource: false, wholeCol: true });
+            const rawSplitCells = await s.readRangeCells(0, 1, 2, 2);
+
+            // 3. Mixed evaluated + plain-text whole-column concat (with insertColumn shift + undo/redo)
+            await app.openLocalFile(new File([rows1.join('\\n') + '\\n'], 'mix_concat.csv', { type: 'text/csv' }), null);
+            await s._indexingPromise;
+            s.insertColumn(0, 'lead');
+            s._pageCache.clear();
+            await s.concatColumns(1, 2, { separator: '|', headerName: 'joined', replaceSource: false, wholeCol: true });
+            const concatEvalCells = await s.readRangeCells(0, 3, 2, 3);
+            s.undo();
+            const colCountAfterUndo = s.getDataColCount();
+            s.redo();
+            const concatEvalRedo = await s.readRangeCells(0, 3, 2, 3);
+
+            // 4. Plain-text ([T]) whole-column concat uses raw input
+            await app.openLocalFile(new File([rows1.join('\\n') + '\\n'], 'raw_concat.csv', { type: 'text/csv' }), null);
+            await s._indexingPromise;
+            await s.setColumnType(0, 'string');
+            s._pageCache.clear();
+            await s.concatColumns(0, 1, { separator: '|', headerName: 'joined', replaceSource: false, wholeCol: true });
+            const concatRawCells = await s.readRangeCells(0, 2, 2, 2);
+
+            return {
+              workers: s._pool.supported,
+              splitNoMatch,
+              splitOk,
+              splitCells,
+              splitExportFirstLines: splitExport.split('\\n').slice(0, 4),
+              rawNoMatch,
+              rawSplitDot,
+              rawSplitDotCells,
+              rawSplitOk,
+              rawSplitCells,
+              concatEvalCells,
+              colCountAfterUndo,
+              concatEvalRedo,
+              concatRawCells,
+            };
+          })()`);
+          assert.equal(res.workers, true);
+          assert.deepEqual(res.splitNoMatch, { splitCount: 0, noMatch: true });
+          assert.deepEqual(res.splitOk, { atCol: 2, splitCount: 2, mode: 'insert', splitMode: 'separator' });
+          assert.deepEqual(res.splitCells, [['5', ''], ['12', '5'], ['10', ''], ['12', '5']]);
+          assert.deepEqual(res.splitExportFirstLines, [
+            'lead,num,num 1,num 2,txt',
+            ',5,5,,ok',
+            ',=B1*2.5,12,5,=raw',
+            ',=5+5,10,,even',
+          ]);
+          assert.deepEqual(res.rawNoMatch, { splitCount: 0, noMatch: true });
+          assert.deepEqual(res.rawSplitDot, { atCol: 1, splitCount: 2, mode: 'insert', splitMode: 'separator' });
+          assert.deepEqual(res.rawSplitDotCells, [['5', ''], ['=A1*2', '5'], ['=5+5', '']]);
+          assert.deepEqual(res.rawSplitOk, { atCol: 1, splitCount: 2, mode: 'insert', splitMode: 'separator' });
+          assert.deepEqual(res.rawSplitCells, [['5', ''], ['=A1', '2.5'], ['=5+5', '']]);
+          assert.deepEqual(res.concatEvalCells, [['5|ok'], ['12.5|=raw'], ['10|even']]);
+          assert.equal(res.colCountAfterUndo, 3);
+          assert.deepEqual(res.concatEvalRedo, [['5|ok'], ['12.5|=raw'], ['10|even']]);
+          assert.deepEqual(res.concatRawCells, [['5|ok'], ['=A1*2.5|=raw'], ['=5+5|even']]);
         });
       }
     );

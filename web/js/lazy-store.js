@@ -7747,19 +7747,57 @@ export class LazyCsvStore {
       }
     }
 
+    const formulaSrcCols = [];
+    for (let i = 0; i < srcDefs.length; i++) {
+      if (this._isFormulaEnabledCol(srcDefs[i])) {
+        formulaSrcCols.push(colLow + i);
+      }
+    }
     let tempPages = null;
+    let physPreEvalMap = null;
+    if (formulaSrcCols.length > 0 && !this._isBlankSheet && this._totalPhysicalRows > 0) {
+      tempPages = new Map();
+      physPreEvalMap = await this._scanPhysicalFormulasInCols(
+        formulaSrcCols,
+        tempPages,
+        () => startGen !== this._generation || startColEpoch !== this._colMutationEpoch
+      );
+      if (!physPreEvalMap) return null;
+      for (const fk of physPreEvalMap.keys()) {
+        const colonIdx = fk.indexOf(':');
+        if (colonIdx <= 0) continue;
+        const rid = Number(fk.slice(0, colonIdx));
+        if (!Number.isInteger(rid) || rid < 0) continue;
+        if (!isInsertedRowId(rid) && !isVirtualTailRowId(rid)) {
+          if (this._deletedPhysicalRows.has(rid)) continue;
+        } else if (isVirtualTailRowId(rid) && this._deletedTailRows.has(rid)) {
+          continue;
+        }
+        sparseRowIds.add(rid);
+      }
+    }
+
     if (sparseRowIds.size > 0) {
       const missingPages = new Set();
       for (const rid of sparseRowIds) {
-        if (!isInsertedRowId(rid) && !isVirtualTailRowId(rid) && this._peekPhysicalRowCached(rid) === null) {
+        if (!isInsertedRowId(rid) && !isVirtualTailRowId(rid) && this._peekPhysicalRowCached(rid, tempPages) === null) {
           const p = Math.floor(rid / this._pageSize);
           if (p >= 0 && p < this._indexedPageCount) missingPages.add(p);
         }
       }
       if (missingPages.size > 0) {
-        tempPages = await this._loadTempPagesMap(missingPages, false);
+        const loaded = await this._loadTempPagesMap(missingPages, false);
         if (startGen !== this._generation || startColEpoch !== this._colMutationEpoch) {
           return null;
+        }
+        if (loaded && loaded.size > 0) {
+          if (!tempPages) {
+            tempPages = loaded;
+          } else {
+            for (const [p, rows] of loaded.entries()) {
+              tempPages.set(p, rows);
+            }
+          }
         }
       }
 
@@ -7770,6 +7808,10 @@ export class LazyCsvStore {
         for (let i = 0; i < srcDefs.length; i++) {
           const sd = srcDefs[i];
           if (!this._isFormulaEnabledCol(sd)) continue;
+          const lc = colLow + i;
+          if (!(re && re.has(sd.id)) && physPreEvalMap && physPreEvalMap.has(`${rid}:${lc}`)) {
+            continue;
+          }
           const rawV = re && re.has(sd.id)
             ? String(re.get(sd.id) ?? '')
             : (this._isPhysCellClearedByBitmap(rid, sd.id) ? '' : (physRow ? this._evalPhysicalColValue(sd, rid, physRow) : ''));
@@ -7808,15 +7850,26 @@ export class LazyCsvStore {
       for (let i = 0; i < srcDefs.length; i++) {
         const sd = srcDefs[i];
         const lc = colLow + i;
+        const fk = `${rid}:${lc}`;
         let v = '';
         if (re && re.has(sd.id)) {
           v = String(re.get(sd.id) ?? '');
         } else if (!isInsertedRowId(rid) && !isVirtualTailRowId(rid)) {
-          v = this._isPhysCellClearedByBitmap(rid, sd.id)
-            ? ''
-            : (physRow ? this._evalPhysicalColValue(sd, rid, physRow) : '');
+          if (this._isPhysCellClearedByBitmap(rid, sd.id)) {
+            v = '';
+          } else if (physPreEvalMap && physPreEvalMap.has(fk)) {
+            v = String(physPreEvalMap.get(fk) ?? '');
+          } else {
+            v = physRow ? this._evalPhysicalColValue(sd, rid, physRow) : '';
+          }
         }
-        if (this._isFormulaEnabledCol(sd) && v.length > 1 && v.charCodeAt(0) === 61 && v.slice(1).trim().length > 0) {
+        if (
+          !(physPreEvalMap && physPreEvalMap.has(fk) && !(re && re.has(sd.id))) &&
+          this._isFormulaEnabledCol(sd) &&
+          v.length > 1 &&
+          v.charCodeAt(0) === 61 &&
+          v.slice(1).trim().length > 0
+        ) {
           const uRow = this._getCanonicalRowForRowId(rid);
           const curKey = uRow >= 0 ? `${uRow}:${lc}` : `phys:${rid}:${lc}`;
           const ev = evaluateFormula(
@@ -8094,6 +8147,7 @@ export class LazyCsvStore {
       return { maxParts: Math.min(cap, maxParts), rowsWithSep, scoped: true };
     }
 
+    const wantPreEval = Boolean(options && options.includePreEval);
     let maxParts = 1;
     let rowsWithSep = 0;
 
@@ -8139,7 +8193,9 @@ export class LazyCsvStore {
     }
 
     if (this._isBlankSheet || this._totalPhysicalRows === 0) {
-      return { maxParts, rowsWithSep };
+      return wantPreEval
+        ? { maxParts: Math.min(cap, maxParts), rowsWithSep, preEvalFormulas }
+        : { maxParts, rowsWithSep };
     }
 
     // 2. Scan physical rows via worker pool (or chunked page reads if pool unavailable)
@@ -8251,7 +8307,9 @@ export class LazyCsvStore {
             rowsWithSep += r.rowsWithSep || 0;
           }
         }
-        return { maxParts: Math.min(cap, maxParts), rowsWithSep };
+        return wantPreEval
+          ? { maxParts: Math.min(cap, maxParts), rowsWithSep, preEvalFormulas }
+          : { maxParts: Math.min(cap, maxParts), rowsWithSep };
       } catch (err) {
         if (isStale()) return null;
         this._pool.disable(err && err.message ? err.message : String(err));
@@ -8285,7 +8343,7 @@ export class LazyCsvStore {
             const re = this._cellEdits.get(rid);
             if ((re && re.has(colDef.id)) || this._isPhysCellClearedByBitmap(rid, colDef.id)) continue;
             const raw = this._evalPhysicalColValue(colDef, rid, rows[r]);
-            if (typeof raw === 'string' && raw.length > 1 && raw.charCodeAt(0) === 61) {
+            if (typeof raw === 'string' && raw.length > 1 && raw.charCodeAt(0) === 61 && raw.slice(1).trim().length > 0) {
               const fk = `${rid}:${col}`;
               if (!preEvalFormulas || !preEvalFormulas.has(fk)) {
                 batchFormulas.push([rid, col, raw]);
@@ -8334,7 +8392,9 @@ export class LazyCsvStore {
         }
       }
     }
-    return { maxParts: Math.min(cap, maxParts), rowsWithSep };
+    return wantPreEval
+      ? { maxParts: Math.min(cap, maxParts), rowsWithSep, preEvalFormulas }
+      : { maxParts: Math.min(cap, maxParts), rowsWithSep };
   }
 
   /**
@@ -8404,7 +8464,7 @@ export class LazyCsvStore {
       cap,
       isScoped
         ? { r1: rLow, r2: rHigh, wholeCol: false, splitMode: mode, charCount: kChars }
-        : { wholeCol: true, splitMode: mode, charCount: kChars }
+        : { wholeCol: true, splitMode: mode, charCount: kChars, includePreEval: true }
     );
     if (!scanRes || startGen !== this._generation || startColEpoch !== this._colMutationEpoch) {
       return null;
@@ -8643,10 +8703,29 @@ export class LazyCsvStore {
       }
     }
 
+    const preEvalMap = (!isScoped && this._isFormulaEnabledCol(srcDef) && scanRes.preEvalFormulas instanceof Map)
+      ? scanRes.preEvalFormulas
+      : null;
+    if (preEvalMap && preEvalMap.size > 0) {
+      for (const fk of preEvalMap.keys()) {
+        const colonIdx = fk.indexOf(':');
+        if (colonIdx <= 0) continue;
+        const rid = Number(fk.slice(0, colonIdx));
+        if (!Number.isInteger(rid) || rid < 0) continue;
+        if (!isInsertedRowId(rid) && !isVirtualTailRowId(rid)) {
+          if (this._deletedPhysicalRows.has(rid) || this._isPhysCellClearedByBitmap(rid, srcDef.id)) continue;
+        } else if (isVirtualTailRowId(rid) && this._deletedTailRows.has(rid)) {
+          continue;
+        }
+        sparseRowIds.add(rid);
+      }
+    }
+
     let tempPages = null;
     if (sparseRowIds.size > 0 && this._isFormulaEnabledCol(srcDef)) {
       const formulasToPreload = [];
       for (const rid of sparseRowIds) {
+        if (preEvalMap && preEvalMap.has(`${rid}:${col}`)) continue;
         const re = this._cellEdits.get(rid);
         if (!re || !re.has(srcDef.id)) continue;
         const rawV = String(re.get(srcDef.id) ?? '');
@@ -8710,19 +8789,29 @@ export class LazyCsvStore {
     const newEdits = [];
     for (const rid of sparseRowIds) {
       const re = this._cellEdits.get(rid);
-      let v = re && re.has(srcDef.id) ? String(re.get(srcDef.id) ?? '') : '';
-      if (this._isFormulaEnabledCol(srcDef) && v.length > 1 && v.charCodeAt(0) === 61 && v.slice(1).trim().length > 0) {
-        const uRow = this._getCanonicalRowForRowId(rid);
-        const curKey = uRow >= 0 ? `${uRow}:${col}` : `phys:${rid}:${col}`;
-        const ev = evaluateFormula(
-          v,
-          (rr, cc) => {
-            const cv = this._peekCanonicalRawCellForFormula(rr, cc, tempPages);
-            return cv === LOADING_SENTINEL ? '' : cv;
-          },
-          { currentKey: curKey, isFormulaCol }
-        );
-        v = ev === LOADING_SENTINEL ? '' : String(ev ?? '');
+      const fk = `${rid}:${col}`;
+      let v = '';
+      if (re && re.has(srcDef.id)) {
+        v = String(re.get(srcDef.id) ?? '');
+        if (this._isFormulaEnabledCol(srcDef) && v.length > 1 && v.charCodeAt(0) === 61 && v.slice(1).trim().length > 0) {
+          if (preEvalMap && preEvalMap.has(fk)) {
+            v = String(preEvalMap.get(fk) ?? '');
+          } else {
+            const uRow = this._getCanonicalRowForRowId(rid);
+            const curKey = uRow >= 0 ? `${uRow}:${col}` : `phys:${rid}:${col}`;
+            const ev = evaluateFormula(
+              v,
+              (rr, cc) => {
+                const cv = this._peekCanonicalRawCellForFormula(rr, cc, tempPages);
+                return cv === LOADING_SENTINEL ? '' : cv;
+              },
+              { currentKey: curKey, isFormulaCol }
+            );
+            v = ev === LOADING_SENTINEL ? '' : String(ev ?? '');
+          }
+        }
+      } else if (preEvalMap && preEvalMap.has(fk)) {
+        v = String(preEvalMap.get(fk) ?? '');
       }
       for (let k = 0; k < numParts; k++) {
         const partVal = getPart(v, k, numParts);
@@ -15631,7 +15720,7 @@ export class LazyCsvStore {
       const lc = entry[1];
       const rawFormula = entry[2];
       if (!this.isColumnFormulaEnabled(lc)) continue;
-      if (typeof rawFormula !== 'string' || rawFormula.length <= 1 || rawFormula.charCodeAt(0) !== 61) continue;
+      if (typeof rawFormula !== 'string' || rawFormula.length <= 1 || rawFormula.charCodeAt(0) !== 61 || rawFormula.slice(1).trim().length === 0) continue;
       const key = `${rid}:${lc}`;
       if ((targetMap && targetMap.has(key)) || seenKeys.has(key)) continue;
       seenKeys.add(key);
@@ -15686,7 +15775,7 @@ export class LazyCsvStore {
       for (const [colId, rawVal] of rowEdits.entries()) {
         const lc = colIdToLogical.get(colId);
         if (lc === undefined) continue;
-        if (typeof rawVal === 'string' && rawVal.length > 1 && rawVal.charCodeAt(0) === 61) {
+        if (typeof rawVal === 'string' && rawVal.length > 1 && rawVal.charCodeAt(0) === 61 && rawVal.slice(1).trim().length > 0) {
           items.push([rid, lc, rawVal]);
         }
       }
@@ -15706,6 +15795,163 @@ export class LazyCsvStore {
       }
     }
     return out;
+  }
+
+  async _scanPhysicalFormulasInCols(targetCols, formulaTempPages, isStaleFn) {
+    const cols = [];
+    if (Array.isArray(targetCols)) {
+      for (let i = 0; i < targetCols.length; i++) {
+        const c = targetCols[i] | 0;
+        if (c < 0 || c >= this._columns.length) continue;
+        const cd = this._columns[c];
+        if (this._isFormulaEnabledCol(cd) && (cd.origCol >= 0 || Boolean(cd.concatSpec))) {
+          cols.push(c);
+        }
+      }
+    }
+    if (cols.length === 0 || this._isBlankSheet || this._totalPhysicalRows <= 0) {
+      return new Map();
+    }
+
+    let preEvalMap = new Map();
+    const workerDesc = this._source ? this._source.toWorkerDescriptor() : null;
+    const canUseWorkerPool = Boolean(workerDesc && this._pool.supported && !this._isBlankSheet && this._totalPhysicalRows > 0);
+    if (canUseWorkerPool) {
+      try {
+        const colMapping = this._getColMapping();
+        const colFormulaFlags = this._getColFormulaFlags();
+        const colConcatSpecs = this._getColConcatSpecs();
+        const colConcatFormulaBaseOpIds = this._getColConcatFormulaBaseOpIds();
+        const workerPhysFormulaColOps = this._getWorkerPhysFormulaColOps();
+        const totalTarget = this._totalPhysicalRows;
+        const partCount = Math.max(1, Math.min(this._workerCount, Math.ceil(totalTarget / Math.max(1, this._pageSize * 4))));
+        const jobs = [];
+        for (let i = 0; i < partCount; i++) {
+          const s = Math.floor((i * totalTarget) / partCount);
+          const e = Math.floor(((i + 1) * totalTarget) / partCount);
+          if (s >= e) continue;
+          const { pageOffsets, basePageIdx } = this._getPageOffsetsSliceForRows(s, e);
+          const deletedRows = [];
+          if (this._deletedPhysicalRows.size > 0) {
+            for (const rid of this._deletedPhysicalRows) {
+              if (rid >= s && rid < e) deletedRows.push(rid);
+            }
+          }
+          const cellOverrides = [];
+          if (this._cellEdits.size > 0) {
+            for (const [rid, rowEdits] of this._cellEdits.entries()) {
+              if (isInsertedRowId(rid) || rid < s || rid >= e) continue;
+              for (let j = 0; j < cols.length; j++) {
+                const lc = cols[j];
+                if (rowEdits.has(this._columns[lc].id)) {
+                  cellOverrides.push([rid, lc, '']);
+                }
+              }
+            }
+          }
+          const clearedColBitmaps = [];
+          if (this._clearedColBitmaps.size > 0) {
+            const baseByte = Math.max(0, s >>> 3);
+            const rawEndByte = (e + 7) >>> 3;
+            for (let j = 0; j < cols.length; j++) {
+              const lc = cols[j];
+              const bm = this._clearedColBitmaps.get(this._columns[lc].id);
+              if (!bm || baseByte >= bm.length) continue;
+              const endByte = Math.min(bm.length, rawEndByte);
+              let anyNonZero = false;
+              for (let b = baseByte; b < endByte; b++) {
+                if (bm[b] !== 0) {
+                  anyNonZero = true;
+                  break;
+                }
+              }
+              if (anyNonZero) {
+                clearedColBitmaps.push({ col: lc, baseByte, bits: bm.slice(baseByte, endByte) });
+              }
+            }
+          }
+          jobs.push({
+            msg: {
+              type: 'scanPhysFormulas',
+              source: workerDesc,
+              pageOffsets,
+              basePageIdx,
+              pageSize: this._pageSize,
+              totalPhysicalRows: this._totalPhysicalRows,
+              startRow: s,
+              endRow: e,
+              delimByte: this._delimByte,
+              colMapping,
+              colFormulaFlags,
+              colConcatSpecs,
+              colConcatFormulaBaseOpIds,
+              targetCols: cols,
+              deletedRows,
+              cellOverrides,
+              clearedColBitmaps,
+              physFormulaColOps: workerPhysFormulaColOps,
+            }
+          });
+        }
+        const results = await this._pool.runBatch(jobs);
+        if (isStaleFn()) return null;
+        const foundPhys = this._extractWorkerPhysFormulas(results);
+        if (foundPhys && foundPhys.length > 0) {
+          preEvalMap = await this._evaluateCanonicalFormulaBatch(
+            foundPhys,
+            preEvalMap,
+            formulaTempPages,
+            () => !isStaleFn()
+          );
+          if (!preEvalMap || isStaleFn()) return null;
+        }
+        return preEvalMap;
+      } catch (err) {
+        if (isStaleFn()) return null;
+        this._pool.disable(err && err.message ? err.message : String(err));
+      }
+    }
+
+    const totalPages = this._indexedPageCount;
+    for (let pStart = 0; pStart < totalPages; pStart += 32) {
+      const pageSet = new Set();
+      for (let p = pStart; p < Math.min(totalPages, pStart + 32); p++) pageSet.add(p);
+      const tMap = await this._loadTempPagesMap(pageSet, false);
+      if (isStaleFn()) return null;
+      const batchFormulas = [];
+      for (let p = pStart; p < Math.min(totalPages, pStart + 32); p++) {
+        const rows = tMap.get(p) || this._pageCache.get(p)?.rows;
+        if (!rows) continue;
+        const baseRid = p * this._pageSize;
+        for (let r = 0; r < rows.length; r++) {
+          const rid = baseRid + r;
+          if (this._deletedPhysicalRows.has(rid)) continue;
+          const re = this._cellEdits.get(rid);
+          for (let j = 0; j < cols.length; j++) {
+            const lc = cols[j];
+            const cd = this._columns[lc];
+            if ((re && re.has(cd.id)) || this._isPhysCellClearedByBitmap(rid, cd.id)) continue;
+            const raw = this._evalPhysicalColValue(cd, rid, rows[r]);
+            if (typeof raw === 'string' && raw.length > 1 && raw.charCodeAt(0) === 61 && raw.slice(1).trim().length > 0) {
+              const fk = `${rid}:${lc}`;
+              if (!preEvalMap.has(fk)) {
+                batchFormulas.push([rid, lc, raw]);
+              }
+            }
+          }
+        }
+      }
+      if (batchFormulas.length > 0) {
+        preEvalMap = await this._evaluateCanonicalFormulaBatch(
+          batchFormulas,
+          preEvalMap,
+          formulaTempPages,
+          () => !isStaleFn()
+        );
+        if (!preEvalMap || isStaleFn()) return null;
+      }
+    }
+    return preEvalMap;
   }
 
   _addPhysOverridesFromBatch(items, preEvalFormulas, targetByRow = null) {
